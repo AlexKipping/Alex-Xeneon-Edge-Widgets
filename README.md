@@ -63,3 +63,12 @@ Handball matches for today and tomorrow with final results, plus a list of the c
 The free plan allows 100 requests per day. One request returns every game on a date, so a refresh costs one request for today, and tomorrow is only fetched again every 6 hours. Responses are cached, and automatic refreshing pauses when about 10 requests remain for the day. The refresh button can still use the rest. The footer shows the number of requests made today. There are no live scores, only the match status and the final result.
 
 Team logos come from a bundled snapshot of the club list on eurohandball.com, then API-Sports, then Wikipedia. It is not an official EHF API.
+
+## XE Weather Pro
+
+Needs no account or key. Weather comes from [Open-Meteo](https://open-meteo.com), so only open-meteo.com (and github.com for the update notice) are listed in the manifest permissions. The widget is display only and supports the Quarter and Medium sizes.
+
+1. Import the widget in iCUE.
+2. Enter your city, or `latitude,longitude`, in the **Location** setting. The default is Copenhagen.
+
+The scene behind the clock follows the live conditions: cloud cover, rain, snow, fog, wind, lightning, and the sun, moon and stars at local sunrise and sunset. Each telemetry value (feels like, high and low, wind, humidity, pressure, precipitation, cloud cover, visibility, UV index, sunrise and sunset) can be turned on or off, as can the telemetry icons and the hourly forecast. Animation quality, intensity and speed are adjustable, and **Weather preview** and **Time of day preview** show any scene without waiting for the weather. The last result is cached and shown while a refresh runs. Weather data may be delayed or unavailable.
