@@ -38,6 +38,8 @@ const QUEUE_SIZE = 20;
 const QUEUE_REFRESH_MS = 15000;
 let rateLimitedUntil = 0;
 let rateLimitHits = 0;
+let lastRateLimitAt = 0;
+const RATE_LIMIT_DECAY_MS = 10 * 60 * 1000;   // 429 streak is forgotten after this long without one
 let rateLimitInfo = '';
 const requestLog = [];
 let totalRequests = 0;
@@ -171,7 +173,7 @@ function loadNet() {
 function saveNet() {
   try {
     localStorage.setItem(NET_KEY, JSON.stringify({
-      rateLimitedUntil, rateLimitHits, rateLimitInfo, lastRequestAt,
+      rateLimitedUntil, rateLimitHits, rateLimitInfo, lastRateLimitAt, lastRequestAt,
       token: cachedAccessToken, tokenExpiresAt, tokenClientId: state.clientId,
     }));
   } catch (e) { /* storage unavailable */ }
@@ -181,8 +183,11 @@ function saveNet() {
   const n = loadNet();
   if (n.rateLimitedUntil > Date.now()) {
     rateLimitedUntil = n.rateLimitedUntil;
-    rateLimitHits = n.rateLimitHits || 0;
     rateLimitInfo = n.rateLimitInfo || '';
+  }
+  if (n.lastRateLimitAt && Date.now() - n.lastRateLimitAt < RATE_LIMIT_DECAY_MS) {
+    lastRateLimitAt = n.lastRateLimitAt;
+    rateLimitHits = n.rateLimitHits || 0;
   }
   lastRequestAt = n.lastRequestAt || 0;
   if (n.token && n.tokenExpiresAt > Date.now()) {
@@ -302,21 +307,15 @@ async function spotifyApi(endpoint, method = 'GET', body = null) {
       const newToken = await refreshAccessToken();
       if (newToken) {
         options.headers['Authorization'] = `Bearer ${newToken}`;
-        return await fetchWithTimeout(`https://api.spotify.com/v1${endpoint}`, options);
+        const retry = await fetchWithTimeout(`https://api.spotify.com/v1${endpoint}`, options);
+        if (retry.status === 429) return onRateLimited(retry, endpoint);
+        return retry;
       }
       lastError = 'Spotify rejected the access token (401)';
       return null;
     }
 
-    if (response.status === 429) {
-      // Rate limited — apply exponential backoff
-      const rawRetry = response.headers.get('Retry-After');
-      rateLimitInfo = 'on ' + endpoint.split('?')[0] + ', Retry-After: ' + (rawRetry === null ? 'not readable' : rawRetry + 's');
-      lastError = 'Rate limited by Spotify (429) ' + rateLimitInfo + '. ' + requestStats();
-      const retryAfter = parseInt(rawRetry || '0', 10);
-      handleRateLimit(retryAfter);
-      return null;
-    }
+    if (response.status === 429) return onRateLimited(response, endpoint);
 
     return response;
   } catch (e) {
@@ -325,6 +324,17 @@ async function spotifyApi(endpoint, method = 'GET', body = null) {
     consecutiveErrors++;
     return null;
   }
+}
+
+function onRateLimited(response, endpoint) {
+  const rawRetry = response.headers.get('Retry-After');
+  const retryAfter = parseInt(rawRetry || '0', 10) || 0;
+  handleRateLimit(retryAfter);
+  rateLimitInfo = 'on ' + endpoint.split('?')[0] + ', Retry-After: ' + (rawRetry === null ? 'not provided' : rawRetry + 's')
+    + ', waiting ' + formatWait(rateLimitedUntil - Date.now()) + ' (attempt ' + rateLimitHits + ')';
+  lastError = 'Rate limited by Spotify (429) ' + rateLimitInfo + '. ' + requestStats();
+  saveNet();
+  return null;
 }
 
 async function fetchStatus() {
@@ -467,7 +477,7 @@ async function runPollInner() {
 
   // Successful request — reset error counters
   consecutiveErrors = 0;
-  rateLimitHits = 0;
+  if (rateLimitHits && Date.now() - lastRateLimitAt > RATE_LIMIT_DECAY_MS) { rateLimitHits = 0; saveNet(); }
 
   if (!result.active || !result.data) {
     // No active playback. Spotify drops the active session after a while
@@ -542,9 +552,13 @@ function handleRateLimit(retryAfterSec) {
   consecutiveErrors++;
   rateLimitHits++;
   // Retry-After may be unreadable from the widget, so escalate when it is missing
-  const fallback = Math.min(30 * Math.pow(2, rateLimitHits - 1), 300);
-  const waitMs = Math.max(retryAfterSec || 0, fallback) * 1000;
-  rateLimitedUntil = Date.now() + waitMs;
+  // Escalation: 30s, 60s, 2m, 4m ... capped at 1h. Used on its own when Spotify gives no
+  // Retry-After, and as a floor for repeat 429s so a short Retry-After cannot keep us hammering.
+  const escalated = Math.min(30 * Math.pow(2, rateLimitHits - 1), 3600);
+  const waitSec = retryAfterSec > 0 ? (rateLimitHits > 1 ? Math.max(retryAfterSec, escalated) : retryAfterSec) : escalated;
+  const waitMs = waitSec * 1000;
+  lastRateLimitAt = Date.now();
+  rateLimitedUntil = lastRateLimitAt + waitMs;
   saveNet();
   console.warn('[Spotify] Rate limited. Pausing requests for', waitMs, 'ms');
 }
@@ -855,7 +869,7 @@ function formatTime(ms) {
 // ── Update check ──────────────────────────────────────────────────
 // Looks for a newer GitHub release every 6 hours. Keep WIDGET_VERSION in sync
 // with manifest.json.
-const WIDGET_VERSION = '1.0.5';
+const WIDGET_VERSION = '1.0.6';
 const UPDATE_TAG_PREFIX = 'XE-Player-for-Spotify-v';
 const UPDATE_API_URL = 'https://api.github.com/repos/AlexKipping/Alex-Xeneon-Edge-Widgets/releases?per_page=30';
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
