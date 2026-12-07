@@ -20,15 +20,35 @@ const Shell = (function () {
         return list;
     }
 
+    // Colours of the last session, applied before iCUE delivers the settings, so a page reload
+    // does not first paint the default red header line and white text.
+    const STYLE_KEY = 'shell:style';
+    try {
+        const st = JSON.parse(localStorage.getItem(STYLE_KEY));
+        if (st) {
+            const r = document.documentElement.style;
+            if (st.accent) { r.setProperty('--accent', st.accent); r.setProperty('--accent-dim', st.accentDim || st.accent); }
+            if (st.text) { r.setProperty('--text-main', st.text); r.setProperty('--text', st.text); }
+        }
+    } catch (e) { /* ignore */ }
+    function saveStyle(patch) {
+        try {
+            const st = JSON.parse(localStorage.getItem(STYLE_KEY)) || {};
+            localStorage.setItem(STYLE_KEY, JSON.stringify(Object.assign(st, patch)));
+        } catch (e) { /* ignore */ }
+    }
+
     function show(s) {
         if (active === s) return;
+        const first = !active;
         if (active) {
             const old = section(active);
-            old.classList.remove('active');
+            old.classList.remove('active', 'fade');
             old.insertBefore(active.controls, old.firstChild);   // park the controls back in their section
         }
         active = s;
         section(s).classList.add('active');
+        if (!first) section(s).classList.add('fade');
         slot.replaceChildren(s.controls);
         applyAccent();
         renderSwitcher();
@@ -39,15 +59,19 @@ const Shell = (function () {
         if (!active) return;
         const accent = String(prop(active.accentProp, active.defaultAccent));
         const root = document.documentElement.style;
+        const dim = /^#[0-9a-f]{6}$/i.test(accent) ? accent + '26' : accent;
         root.setProperty('--accent', accent);
-        root.setProperty('--accent-dim', /^#[0-9a-f]{6}$/i.test(accent) ? accent + '26' : accent);
+        root.setProperty('--accent-dim', dim);
+        saveStyle({ accent, accentDim: dim });
     }
 
+    let switcherHtml = '';
     function renderSwitcher() {
         switcher.hidden = enabledList.length < 2;
-        switcher.innerHTML = enabledList.map(s =>
+        const html = enabledList.map(s =>
             '<button class="sport-tab' + (s === active ? ' active' : '') + '" data-sport="' + esc(s.id) + '">' + esc(s.label) + '</button>'
         ).join('');
+        if (html !== switcherHtml) { switcherHtml = html; switcher.innerHTML = html; }   // unchanged: leave the buttons alone
     }
 
     switcher.addEventListener('click', e => {
@@ -65,7 +89,14 @@ const Shell = (function () {
         const secs = Math.max(5, Number(prop('idleSeconds', 120)) || 120);
         idleTimer = setTimeout(() => {
             const i = enabledList.indexOf(active);
-            show(enabledList[(i + 1) % enabledList.length]);
+            const skipEmpty = prop('skipEmptySports', false) === true;
+            // Next sport in order; with "skip" on, sports reporting no upcoming matches are passed over
+            for (let step = 1; step < enabledList.length; step++) {
+                const s = enabledList[(i + step) % enabledList.length];
+                if (skipEmpty && s.hasUpcoming && s.hasUpcoming() === false) continue;
+                show(s);
+                break;
+            }
             restartIdle();
         }, secs * 1000);
     }
@@ -77,6 +108,7 @@ const Shell = (function () {
         const text = prop('textColor', '#FFFFFF');
         root.setProperty('--text-main', text);
         root.setProperty('--text', text);
+        saveStyle({ text });
 
         enabledList = computeEnabled();
         enabledList.forEach(s => {

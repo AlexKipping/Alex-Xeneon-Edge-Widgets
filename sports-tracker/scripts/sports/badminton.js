@@ -47,12 +47,31 @@ function cacheSet(key, data) {
     try { localStorage.setItem('bt:' + key, JSON.stringify({ ts: Date.now(), data })); } catch (e) { /* ignore */ }
 }
 
-function countCall() {
+// Parse.bot documents no balance endpoint, only the X-Credits-Remaining header on each response.
+// That value is the source of truth when the widget can read it; the local tally is a fallback.
+// It is kept in localStorage only so it can still be shown after a restart until the next call.
+let creditsRemaining = null;
+function countCall(res) {
     const k = 'bt:calls-' + new Date().toISOString().slice(0, 7);
     try { localStorage.setItem(k, String((Number(localStorage.getItem(k)) || 0) + 1)); } catch (e) { /* ignore */ }
+    try {
+        const h = res.headers.get('x-credits-remaining');
+        if (h !== null && h !== '' && !isNaN(Number(h))) {
+            creditsRemaining = Number(h);
+            localStorage.setItem('bt:credits', JSON.stringify({ n: creditsRemaining, ts: Date.now() }));
+        }
+    } catch (e) { /* header not readable */ }
 }
 function callsThisMonth() {
     try { return Number(localStorage.getItem('bt:calls-' + new Date().toISOString().slice(0, 7))) || 0; } catch (e) { return 0; }
+}
+function creditsLabel() {
+    if (creditsRemaining === null) {
+        try { const c = JSON.parse(localStorage.getItem('bt:credits')); if (c && !isNaN(c.n)) creditsRemaining = c.n; } catch (e) { /* ignore */ }
+    }
+    return creditsRemaining !== null
+        ? creditsRemaining + ' API credits left'
+        : callsThisMonth() + ' API calls counted by widget (free tier: 200)';
 }
 
 async function apiGet(endpoint, params) {
@@ -65,7 +84,7 @@ async function apiGet(endpoint, params) {
     if (!res.ok) throw new Error('Parse.bot ' + res.status);
     const json = await res.json();
     if (json.status !== 'success') throw new Error('Parse.bot: ' + (json.error || json.status));
-    countCall();
+    countCall(res);
     return json.data;
 }
 
@@ -230,11 +249,36 @@ let lastStartView = null;
 let loadError = null;
 let paused = false;
 
+// Shows the matches saved by the last session (whatever their age) so a page switch in iCUE
+// does not leave the widget on "Loading" until the API answers.
+function showCached() {
+    try {
+        const todayStr = ymd(new Date());
+        const tomorrowStr = ymd(new Date(Date.now() + DAY_MS));
+        const tours = cacheGet('tours-' + new Date().getFullYear(), Infinity);
+        if (!tours) return;
+        tournaments = tours.data;
+        paused = !tournaments.some(t => t.date_start <= tomorrowStr && todayStr <= t.date_end);
+        const found = [];
+        tournaments.filter(t => t.date_start <= tomorrowStr && t.date_end >= todayStr).forEach(t => {
+            const start = t.date_start > todayStr ? t.date_start : todayStr;
+            const end = t.date_end < tomorrowStr ? t.date_end : tomorrowStr;
+            const hit = cacheGet('m-' + t.tournament_code + '-' + start + '-' + end, Infinity);
+            if (hit) found.push(...hit.data.map(m => normMatch(m, t)));
+        });
+        matches = found;
+        lastFetch = new Date(tours.ts);
+        render();
+        stamp();
+    } catch (e) { /* no usable cache: normal loading */ }
+}
+
 // ── Boot ──────────────────────────────────────────────────────────────────────
 function start() {
     if (started) return;
     started = true;
 
+    showCached();
     loadAll(false);
     startTimer();
 
@@ -529,7 +573,7 @@ function stamp() {
     const t = lastFetch || new Date();
     document.getElementById('bt-updated').textContent =
         'Updated ' + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) +
-        ' · ' + callsThisMonth() + ' API calls this month (free tier: 200)' +
+        ' · ' + creditsLabel() +
         (paused ? ' · auto refresh paused (no active tournament)' : '');
 }
 
@@ -553,6 +597,13 @@ Sports.register({
     defaultAccent: '#4f8ef7',
     controls: document.getElementById('bt-controls'),
     start,
-    applyProps
+    applyProps,
+    // For the inactivity switch: false only when data is loaded and nothing is live or upcoming
+    // (today and tomorrow, with the country and player filters applied)
+    hasUpcoming() {
+        if (!lastFetch || loadError) return undefined;
+        const nat = prop('badmintonNationality', 'ALL');
+        return matches.some(m => m.status !== 'finished' && matchesFilters(m, nat));
+    }
 });
 })();

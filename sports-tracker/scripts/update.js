@@ -3,7 +3,7 @@
 // ── Update check ──────────────────────────────────────────────────
 // Looks for a newer GitHub release every 6 hours. Keep WIDGET_VERSION in sync
 // with manifest.json.
-const WIDGET_VERSION = '1.0.1';
+const WIDGET_VERSION = '1.0.2';
 const UPDATE_TAG_PREFIX = 'XE-Sports-Tracker-v';
 const UPDATE_API_URL = 'https://api.github.com/repos/AlexKipping/Alex-Xeneon-Edge-Widgets/releases?per_page=30';
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;

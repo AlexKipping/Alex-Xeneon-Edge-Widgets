@@ -184,6 +184,7 @@ const UI = {
 };
 
 let raceTime = null, raceTitle = "", tickTimer = null;
+let shownRaceJson = null, shownStandingsJson = null;   // what is on screen, to skip redraws of unchanged data
 let standings = { drivers: null, teams: null, error: false };
 let currentView = 'race';
 let lastStartView = null;
@@ -274,6 +275,10 @@ async function loadRace() {
             if (!raceTime) UI.loading.textContent = "Season Finished";
             return;
         }
+        const json = JSON.stringify(Object.assign({}, race, { date: race.date.toISOString() }));
+        if (raceTime && json === shownRaceJson) return;   // same as what is on screen: leave it untouched
+        try { localStorage.setItem('f1:race', json); } catch (e) { /* ignore */ }
+        shownRaceJson = json;
         setupRace(race);
     } catch (e) {
         console.warn("Race data unavailable", e);
@@ -311,8 +316,11 @@ function setupRace(race) {
     UI.date.textContent = `${dateStr} ${timeStr}`;
     UI.round.textContent = `RD ${race.round}`;
     const circuitId = race.circuitId;
-    // Show the hand-drawn fallback straight away, then swap in the real outline once loaded.
-    setTrack(smoothPath(TRACK_PATHS[circuitId] || TRACK_PATHS["generic"]));
+    // A real outline saved earlier is used straight away; otherwise show the hand-drawn fallback
+    // and swap in the real outline once loaded.
+    let savedTrack = null;
+    try { savedTrack = CIRCUIT_IDS[circuitId] && localStorage.getItem('f1trk:' + CIRCUIT_IDS[circuitId]); } catch (e) { /* ignore */ }
+    setTrack(savedTrack || smoothPath(TRACK_PATHS[circuitId] || TRACK_PATHS["generic"]));
     realTrackPath(circuitId).then(d => {
         if (d && raceTitle === race.title) setTrack(d);
     });
@@ -463,9 +471,13 @@ async function loadStandings() {
                 throw new Error(`${e1.message}; ${e2.message}`);
             }
         }
+        const json = JSON.stringify(res);
+        if (json === shownStandingsJson && !standings.error) return;   // unchanged: no redraw
+        shownStandingsJson = json;
         standings.drivers = res.drivers;
         standings.teams = res.teams;
         standings.error = false;
+        try { localStorage.setItem('f1:standings', json); } catch (e) { /* ignore */ }
     } catch (e) {
         console.warn("Standings unavailable", e);
         standings.error = (e && e.message) || true;   // keep last known data, if any
@@ -528,11 +540,13 @@ function layoutStandings(n) {
     list.classList.toggle('no-pics', rh < 36 || list.classList.contains('no-pics-opt'));
 }
 
+let standingsDrawn = '';   // view + rows currently in the list; reset whenever the list shows a message instead
 function renderStandings() {
     const isDrivers = currentView === 'drivers';
     UI.stTitle.textContent = isDrivers ? "Drivers' Championship" : "Constructors' Championship";
     const data = isDrivers ? standings.drivers : standings.teams;
 
+    if (!data || !data.rows.length) standingsDrawn = '';
     if (!data) {
         UI.stSub.textContent = "";
         UI.stList.style.gridTemplateColumns = "1fr";
@@ -550,7 +564,9 @@ function renderStandings() {
 
     UI.stSub.textContent = `${data.season} season | After round ${data.round}` + (standings.error ? " | offline" : "");
 
-    UI.stList.innerHTML = data.rows.map(r => {
+    // Redraw only when the content differs: a repeated settings update or an unchanged refresh would
+    // otherwise rebuild every row and make the pictures flash back to initials.
+    const html = data.rows.map(r => {
         const pos = r.pos;
         const pts = esc(r.pts);
         if (isDrivers) {
@@ -569,9 +585,12 @@ function renderStandings() {
             <div class="pts"><div>${pts}<small>PTS</small></div>${deltaHtml(r)}</div>
         </div>`;
     }).join("");
+    const key = currentView + '|' + html;
+    const changed = key !== standingsDrawn;
+    if (changed) { standingsDrawn = key; UI.stList.innerHTML = html; }
 
     layoutStandings(data.rows.length);
-    loadPictures();
+    if (changed) loadPictures();
 }
 
 if (typeof ResizeObserver !== 'undefined') {
@@ -660,6 +679,20 @@ async function loadWikiPic(el, mono) {
 function start() {
     if (started) return;
     started = true;
+    // Last known race and standings straight away, replaced when the fresh data arrives
+    try {
+        const raw = localStorage.getItem('f1:race');
+        const r = JSON.parse(raw);
+        if (r) {
+            r.date = new Date(r.date);
+            if (!isNaN(r.date) && r.date - Date.now() > -9000000) { shownRaceJson = raw; setupRace(r); }   // skip a race that is long over
+        }
+    } catch (e) { /* ignore */ }
+    try {
+        const raw = localStorage.getItem('f1:standings');
+        const s = JSON.parse(raw);
+        if (s && s.drivers && s.teams) { shownStandingsJson = raw; standings.drivers = s.drivers; standings.teams = s.teams; }
+    } catch (e) { /* ignore */ }
     loadRace();
     loadStandings();
     setInterval(loadStandings, 10 * 60 * 1000);

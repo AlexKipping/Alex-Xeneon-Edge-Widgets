@@ -27,26 +27,56 @@ function cacheSet(key, data) {
     try { localStorage.setItem('hb:' + key, JSON.stringify({ ts: Date.now(), data })); } catch (e) { /* ignore */ }
 }
 
-// Requests made today (local day). The API's own counter is used when its header is readable.
+// Requests made today. The API's own counter is the source of truth: it is read from the
+// /status endpoint (does not count against the quota) at start and from the rate-limit headers
+// after each call. The local tally is only a fallback while neither has been read yet.
+// Note: API-Sports resets its day at 00:00 UTC, the local tally uses the local day.
 const todayKey = () => 'calls-' + ymd(new Date());
-function countCall(remaining) {
+let usage = null;   // { current, limit } as reported by API-Sports
+function setUsage(current, limit) {
+    current = Number(current); limit = Number(limit);
+    if (isNaN(current)) return;
+    usage = { current, limit: isNaN(limit) || limit <= 0 ? DAY_LIMIT : limit };
+}
+function countCall(res) {
     try {
         localStorage.setItem('hb:' + todayKey(), String((Number(localStorage.getItem('hb:' + todayKey())) || 0) + 1));
-        if (remaining !== null && remaining !== '' && !isNaN(Number(remaining))) {
-            localStorage.setItem('hb:remaining', JSON.stringify({ day: ymd(new Date()), n: Number(remaining) }));
-        }
     } catch (e) { /* ignore */ }
+    let remaining = null, limit = null;
+    try {
+        remaining = res.headers.get('x-ratelimit-requests-remaining');
+        limit = res.headers.get('x-ratelimit-requests-limit');
+    } catch (e) { /* header not readable */ }
+    if (remaining !== null && remaining !== '' && !isNaN(Number(remaining))) {
+        const l = Number(limit) > 0 ? Number(limit) : DAY_LIMIT;
+        setUsage(l - Number(remaining), l);
+    } else {
+        refreshUsage();   // headers not exposed to the widget: ask the status endpoint instead
+    }
+}
+let usageInflight = null;
+function refreshUsage() {
+    const key = String(prop('handballApiKey', '')).trim();
+    if (!key) return Promise.resolve();
+    if (usageInflight) return usageInflight;
+    usageInflight = (async () => {
+        try {
+            const res = await fetch(API_BASE + 'status', { headers: { 'x-apisports-key': key, 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const json = await res.json();
+            const r = json && json.response;
+            const req = r && (Array.isArray(r) ? r[0] : r).requests;
+            if (req) { setUsage(req.current, req.limit_day); stamp(); }
+        } catch (e) { /* keep the previous value */ }
+        finally { usageInflight = null; }
+    })();
+    return usageInflight;
 }
 function callsToday() {
+    if (usage) return usage.current;
     try { return Number(localStorage.getItem('hb:' + todayKey())) || 0; } catch (e) { return 0; }
 }
-function remainingFromApi() {
-    try {
-        const r = JSON.parse(localStorage.getItem('hb:remaining'));
-        return r && r.day === ymd(new Date()) ? r.n : null;
-    } catch (e) { return null; }
-}
-const budgetLeft = () => { const r = remainingFromApi(); return r !== null ? r : DAY_LIMIT - callsToday(); };
+const budgetLeft = () => (usage ? usage.limit : DAY_LIMIT) - callsToday();
 
 function timezone() {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
@@ -61,9 +91,7 @@ async function apiGet(endpoint, params) {
     if (res.status === 429) throw new Error('Too many requests to API-Sports (429), try again shortly');
     if (!res.ok) throw new Error('API-Sports ' + res.status);
     const json = await res.json();
-    let remaining = null;
-    try { remaining = res.headers.get('x-ratelimit-requests-remaining'); } catch (e) { /* header not readable */ }
-    countCall(remaining);
+    countCall(res);
     // Errors (bad key, plan limits, daily limit) come back as 200 with an "errors" object or array
     const errs = json.errors;
     const list = Array.isArray(errs) ? errs : Object.values(errs || {});
@@ -419,11 +447,27 @@ let loadError = null;
 
 const $ = id => document.getElementById(id);
 
+// Shows the games saved by the last session (today and tomorrow, whatever their age) so a page
+// switch in iCUE does not leave the widget on "Loading" until the API answers.
+function showCached() {
+    try {
+        const hits = [ymd(new Date()), ymd(new Date(Date.now() + 86400000))]
+            .map(d => cacheGet('g-' + d, Infinity)).filter(Boolean);
+        if (!hits.length) return;
+        games = hits.flatMap(e => e.data).map(normGame);
+        lastFetch = new Date(Math.max(...hits.map(e => e.ts)));
+        render();
+        stamp();
+    } catch (e) { /* no usable cache: normal loading */ }
+}
+
 // ── Boot ──────────────────────────────────────────────────────────────────────
 function start() {
     if (started) return;
     started = true;
 
+    showCached();     // last known games straight away (any age), replaced when the fresh data arrives
+    refreshUsage();   // real request counter (free call); not awaited so it never delays the data
     loadAll(false);
     startTimer();
 
@@ -876,6 +920,12 @@ Sports.register({
     defaultAccent: '#ff7a1a',
     controls: $('hb-controls'),
     start,
-    applyProps
+    applyProps,
+    // For the inactivity switch: false only when data is loaded and nothing is live or upcoming
+    // (today and tomorrow, with the country and team filters applied)
+    hasUpcoming() {
+        if ((!lastFetch && !games.length) || loadError) return undefined;
+        return games.some(g => (g.status === 'live' || g.status === 'upcoming') && matchesFilters(g));
+    }
 });
 })();

@@ -27,6 +27,8 @@ function esc(s) {
 //   start()       called once, the first time the sport is enabled (begin fetching data, timers)
 //   applyProps()  called whenever iCUE settings change
 //   onShow()      called each time the sport becomes visible (re-measure layouts)
+//   hasUpcoming() optional; false when the sport has nothing live or upcoming, undefined when unknown
+//                 (used by the inactivity switch to skip empty sports)
 // Registration order is the order of the switcher and of the automatic rotation.
 const Sports = {
     list: [],

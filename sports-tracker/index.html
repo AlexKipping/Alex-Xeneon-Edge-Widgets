@@ -27,6 +27,9 @@
           data-label="tr('Inactivity time')" data-type="slider"
           data-default="120" data-min="10" data-max="300" data-step="5" data-unit-label="'s'" />
 
+    <meta name="x-icue-property" content="skipEmptySports"
+          data-label="tr('Skip sports without upcoming matches')" data-type="switch" data-default="false" />
+
     <meta name="x-icue-property" content="textColor"
           data-label="tr('Text color')" data-type="color" data-default="'#FFFFFF'" />
 
@@ -108,12 +111,14 @@
 
     <script type="application/json" id="x-icue-groups">
     [
-        { "title": "tr('General')", "properties": ["startSport", "autoSwitch", "idleSeconds", "textColor",
+        { "title": "tr('General')", "properties": ["startSport", "autoSwitch", "idleSeconds", "skipEmptySports",
             "enableF1", "enableBadminton", "enableHandball",
-            "f1StartView", "f1ShowPictures", "f1AccentColor",
-            "badmintonApiKey", "badmintonStartView", "badmintonNationality", "badmintonPlayers", "badmintonRefreshMinutes", "badmintonSmartRefresh", "badmintonAccentColor",
-            "handballApiKey", "handballStartView", "handballCountry", "handballTeams", "handballExclude", "handballRefreshMinutes", "handballAccentColor"],
-          "info": "`Need an API key? Open the &lt;a href='https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/sports-tracker/' style='color: #ff7a1a;' &gt;setup page&lt;/a&gt;`" }
+            "f1StartView", "f1ShowPictures",
+            "badmintonApiKey", "badmintonStartView", "badmintonNationality", "badmintonPlayers", "badmintonRefreshMinutes", "badmintonSmartRefresh",
+            "handballApiKey", "handballStartView", "handballCountry", "handballTeams", "handballExclude", "handballRefreshMinutes"],
+          "info": "`Need an API key? Open the &lt;a href='https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/sports-tracker/' style='color: #ff7a1a;' &gt;setup page&lt;/a&gt;`" },
+        { "title": "tr('Custom Style')",
+          "properties": ["textColor", "f1AccentColor", "badmintonAccentColor", "handballAccentColor"] }
     ]
     </script>
 </head>

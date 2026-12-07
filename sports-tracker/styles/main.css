@@ -105,9 +105,11 @@ header {
 /* --- Sport sections: only the active one is shown --- */
 #sports { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; position: relative; z-index: 10; }
 .sport { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; }
-.sport.active { display: flex; animation: sport-in 0.25s ease-out; }
+.sport.active { display: flex; }
+/* The fade is only for switching sports; the first sport shown after a page load appears without it */
+.sport.active.fade { animation: sport-in 0.25s ease-out; }
 /* The controls sit in the section only while it is hidden, so they never take up room there */
 .sport > .sport-controls { display: none; }
 @keyframes sport-in { from { opacity: 0; } to { opacity: 1; } }
 
-@media (prefers-reduced-motion: reduce) { .sport.active { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sport.active.fade { animation: none; } }

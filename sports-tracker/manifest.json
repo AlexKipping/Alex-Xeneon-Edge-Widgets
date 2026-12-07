@@ -3,7 +3,7 @@
 	"id": "com.alex.xe-sports-tracker",
 	"name": "XE Sports Tracker",
 	"description": "F1 race countdown and standings, BWF badminton matches and handball matches in one widget. Switch sport by touch, or let it rotate after inactivity.",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"preview_icon": "resources/icon.svg",
 	"min_app_version": "5.47",
 	"min_framework_version": "1.4.0",
