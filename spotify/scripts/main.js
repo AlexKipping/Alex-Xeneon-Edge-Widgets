@@ -107,16 +107,31 @@ function applySettings(settings = {}) {
   lastQueueFetch = 0;
   state.halfMode = getIcueProperty('halfMode', state.halfMode) === true;
   state.albumBlur = Number(getIcueProperty('albumBlur', state.albumBlur)) || 0;
-  document.documentElement.style.setProperty('--album-blur', state.albumBlur + 'px');
-  const root = document.documentElement.classList;
-  root.toggle('half-top', state.halfMode && state.viewMode !== 'queue');
-  root.toggle('half-bottom', state.halfMode && state.viewMode === 'queue');
   state.songInfoColor = getIcueProperty('songInfoColor', state.songInfoColor);
   state.playBtnColor = getIcueProperty('playBtnColor', state.playBtnColor);
   state.prevNextColor = getIcueProperty('prevNextColor', state.prevNextColor);
   state.activeBtnColor = getIcueProperty('activeBtnColor', state.activeBtnColor);
   state.barFillColor = getIcueProperty('barFillColor', state.barFillColor);
-  
+
+  applyStyle();
+  saveSnapshot();   // keep the latest look for the next page switch
+
+  // Restart polling with new interval if changed
+  if (pollTimeout) {
+    clearTimeout(pollTimeout);
+    pollTimeout = null;
+  }
+  pollTimer = null;
+  startPolling();
+}
+
+// Visual settings -> CSS (also used to restore the last look before iCUE delivers the settings)
+function applyStyle() {
+  document.documentElement.style.setProperty('--album-blur', state.albumBlur + 'px');
+  const root = document.documentElement.classList;
+  root.toggle('half-top', state.halfMode && state.viewMode !== 'queue');
+  root.toggle('half-bottom', state.halfMode && state.viewMode === 'queue');
+
   // Apply CSS variables
   document.documentElement.style.setProperty('--text-color', state.textColor);
   document.documentElement.style.setProperty('--accent-color', state.accentColor);
@@ -136,14 +151,6 @@ function applySettings(settings = {}) {
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   const iconColor = luminance > 0.5 ? '#000000' : '#ffffff';
   document.documentElement.style.setProperty('--play-btn-icon-color', iconColor);
-
-  // Restart polling with new interval if changed
-  if (pollTimeout) {
-    clearTimeout(pollTimeout);
-    pollTimeout = null;
-  }
-  pollTimer = null;
-  startPolling();
 }
 
 // ── Spotify Token Management ──────────────────────────────────────
@@ -437,6 +444,7 @@ async function runPollInner() {
   isSessionAlive = true;
   isPaused = !result.data.is_playing;
 
+  liveData = true;
   updatePlayback(result.data);
   if (state.viewMode === 'queue') {
     showState('queue');
@@ -533,6 +541,8 @@ function updatePlayback(data) {
   
   progressBase = data.is_playing && data.progress_ms != null ? { ms: data.progress_ms, at: Date.now() } : null;
 
+  saveSnapshot(false);   // throttled
+
   // Progress (only if not seeking)
   if (!isSeeking && data.progress_ms != null && data.item?.duration_ms) {
     const pct = (data.progress_ms / data.item.duration_ms) * 100;
@@ -569,7 +579,15 @@ async function refreshQueue(trackId) {
   renderQueue(items, trackChanged);
 }
 
+let lastQueueItems = [];
+let queueJson = null;
+
 function renderQueue(items, resetScroll = true) {
+  lastQueueItems = items;
+  // Unchanged list: leave the rows alone, rebuilding them reloads every cover image
+  const json = JSON.stringify(items);
+  if (json === queueJson) return;
+  queueJson = json;
   const scrollTop = dom.queueList.scrollTop;
   dom.queueList.textContent = '';
   dom.queueEmpty.hidden = items.length > 0;
@@ -594,6 +612,64 @@ function renderQueue(items, resetScroll = true) {
   // Keep the user's scroll position across the periodic refresh
   dom.queueList.scrollTop = resetScroll ? 0 : scrollTop;
 }
+
+// ── Snapshot of what is on screen ─────────────────────────────────
+// iCUE reloads the widget on every page switch. The last look and the last playback are kept in
+// localStorage and shown straight away on load, until the first poll answers.
+const SNAPSHOT_KEY = 'spotify:snapshot';
+const SNAPSHOT_MAX_AGE_MS = 60 * 60 * 1000;
+const SNAPSHOT_STYLE_KEYS = ['viewMode', 'halfMode', 'albumBlur', 'backgroundColor', 'bgTransparency',
+  'songInfoColor', 'playBtnColor', 'prevNextColor', 'activeBtnColor', 'barFillColor'];
+let lastSnapshotAt = 0;
+let liveData = false;   // true once Spotify has answered; a restored snapshot must not be re-saved as fresh
+
+function loadSnapshot() {
+  try { return JSON.parse(localStorage.getItem(SNAPSHOT_KEY)); } catch (e) { return null; }
+}
+
+function saveSnapshot(force = true) {
+  const now = Date.now();
+  if (!force && now - lastSnapshotAt < 3000) return;
+  lastSnapshotAt = now;
+  try {
+    const prev = loadSnapshot() || {};
+    const snap = { settings: {}, playback: prev.playback || null, queue: prev.queue || [], ts: prev.ts || 0 };
+    SNAPSHOT_STYLE_KEYS.forEach(k => { snap.settings[k] = state[k]; });
+    if (liveData && currentPlayback && currentPlayback.item) {
+      // Progress at this moment, not at the last poll
+      let progress = currentPlayback.progress_ms;
+      if (progressBase) progress = Math.min(progressBase.ms + (now - progressBase.at), currentPlayback.item.duration_ms || Infinity);
+      snap.playback = { ...currentPlayback, progress_ms: progress };
+      snap.queue = lastQueueItems;
+      snap.ts = now;
+    }
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap));
+  } catch (e) { /* storage unavailable */ }
+}
+
+// Returns true when a snapshot was shown
+function restoreSnapshot() {
+  const snap = loadSnapshot();
+  if (!snap || !snap.playback || !snap.playback.item || Date.now() - snap.ts > SNAPSHOT_MAX_AGE_MS) return false;
+  Object.assign(state, snap.settings);
+  applyStyle();
+  const pb = { ...snap.playback };
+  // A track that was playing has moved on since the snapshot
+  if (pb.is_playing && pb.progress_ms != null) {
+    pb.progress_ms = Math.min(pb.progress_ms + (Date.now() - snap.ts), pb.item.duration_ms || Infinity);
+  }
+  updatePlayback(pb);
+  if (state.viewMode === 'queue') {
+    renderQueue(snap.queue || []);
+    showState('queue');
+  } else {
+    showState('player');
+  }
+  return true;
+}
+
+window.addEventListener('pagehide', () => saveSnapshot());
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveSnapshot(); });
 
 // Fill in progress between polls so slower polling still looks smooth
 setInterval(() => {
@@ -728,7 +804,7 @@ function formatTime(ms) {
 // ── Update check ──────────────────────────────────────────────────
 // Looks for a newer GitHub release every 6 hours. Keep WIDGET_VERSION in sync
 // with manifest.json.
-const WIDGET_VERSION = '1.0.2';
+const WIDGET_VERSION = '1.0.3';
 const UPDATE_TAG_PREFIX = 'XE-Player-for-Spotify-v';
 const UPDATE_API_URL = 'https://api.github.com/repos/AlexKipping/Alex-Xeneon-Edge-Widgets/releases?per_page=30';
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
@@ -794,8 +870,8 @@ setTimeout(checkForUpdate, 5000);
 setInterval(checkForUpdate, 30 * 60 * 1000);
 
 // ── Init ──────────────────────────────────────────────────────────
-// Show loading immediately
-showState('loading');
+// Show the last known view straight away; "Connecting..." only when there is nothing saved
+if (!restoreSnapshot()) showState('loading');
 
 // Start after a short delay to let iCUE settings apply
 setTimeout(() => {
