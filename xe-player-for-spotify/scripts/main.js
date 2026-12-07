@@ -44,6 +44,7 @@ let totalRequests = 0;
 let progressBase = null;
 let cachedAccessToken = null;
 let tokenExpiresAt = 0;
+let cachedTokenClientId = '';
 
 // ── Adaptive Polling ────────────────────────────────────────────────
 let currentInterval = 0;          // actual interval used right now (set when polling starts)
@@ -153,6 +154,51 @@ function applyStyle() {
   document.documentElement.style.setProperty('--play-btn-icon-color', iconColor);
 }
 
+// ── State that survives page-switch reloads ───────────────────────
+// iCUE reloads the widget on every page switch, which would reset the rate-limit
+// backoff and token cache and send a fresh burst of requests each time.
+const NET_KEY = 'spotify:net';
+const MIN_REQUEST_GAP_MS = 5000;   // after a reload, wait until this long since the last request
+const SETTLE_MS = 1500;            // a restored snapshot is shown this long before the first poll
+let lastRequestAt = 0;
+let snapshotShown = false;
+let lastNetSave = 0;
+
+function loadNet() {
+  try { return JSON.parse(localStorage.getItem(NET_KEY)) || {}; } catch (e) { return {}; }
+}
+
+function saveNet() {
+  try {
+    localStorage.setItem(NET_KEY, JSON.stringify({
+      rateLimitedUntil, rateLimitHits, rateLimitInfo, lastRequestAt,
+      token: cachedAccessToken, tokenExpiresAt, tokenClientId: state.clientId,
+    }));
+  } catch (e) { /* storage unavailable */ }
+}
+
+(function restoreNet() {
+  const n = loadNet();
+  if (n.rateLimitedUntil > Date.now()) {
+    rateLimitedUntil = n.rateLimitedUntil;
+    rateLimitHits = n.rateLimitHits || 0;
+    rateLimitInfo = n.rateLimitInfo || '';
+  }
+  lastRequestAt = n.lastRequestAt || 0;
+  if (n.token && n.tokenExpiresAt > Date.now()) {
+    cachedAccessToken = n.token;
+    tokenExpiresAt = n.tokenExpiresAt;
+    cachedTokenClientId = n.tokenClientId || '';
+  }
+})();
+
+// Delay before the next poll may start
+function initialPollDelay() {
+  const gap = Math.max(0, lastRequestAt + MIN_REQUEST_GAP_MS - Date.now());
+  const settle = snapshotShown && !liveData ? SETTLE_MS : 300;
+  return Math.max(settle, gap);
+}
+
 // ── Spotify Token Management ──────────────────────────────────────
 // A request that never completes (for example while iCUE waits on a network
 // permission) would otherwise stop polling for good, leaving "Connecting..."
@@ -203,6 +249,8 @@ async function requestAccessToken() {
     }
     cachedAccessToken = data.access_token;
     tokenExpiresAt = Date.now() + (data.expires_in || 3600) * 1000;
+    cachedTokenClientId = state.clientId;
+    saveNet();
     return cachedAccessToken;
   } catch (e) {
     console.warn('[Spotify] Token refresh error:', e.message);
@@ -213,7 +261,7 @@ async function requestAccessToken() {
 
 async function getValidToken() {
   // If we have a cached token that's still valid, use it
-  if (cachedAccessToken && Date.now() < tokenExpiresAt - 60000) {
+  if (cachedAccessToken && cachedTokenClientId === state.clientId && Date.now() < tokenExpiresAt - 60000) {
     return cachedAccessToken;
   }
   // Otherwise refresh
@@ -228,8 +276,10 @@ function requestStats() {
 }
 
 async function spotifyApi(endpoint, method = 'GET', body = null) {
-  requestLog.push(Date.now());
+  lastRequestAt = Date.now();
+  requestLog.push(lastRequestAt);
   totalRequests++;
+  if (lastRequestAt - lastNetSave > 1000) { lastNetSave = lastRequestAt; saveNet(); }
   const token = await getValidToken();
   if (!token) {
     return null;
@@ -337,7 +387,7 @@ function startPolling() {
   if (pollTimer) return;
   pollTimer = true;
   currentInterval = state.pollingInterval;
-  scheduleNextPoll(0);
+  scheduleNextPoll(initialPollDelay());
 }
 
 function scheduleNextPoll(delay) {
@@ -383,7 +433,7 @@ async function runPollInner() {
   const waitLeft = rateLimitedUntil - Date.now();
   if (waitLeft > 0) {
     // Leave the current view in place if there is one; otherwise explain
-    if (!currentPlayback) {
+    if (!liveData) {
       dom.offlineDetail.textContent = 'Rate limited by Spotify ' + rateLimitInfo + '. Next attempt in ' + formatWait(waitLeft) + '. ' + requestStats();
       showState('offline');
     }
@@ -407,7 +457,7 @@ async function runPollInner() {
       // Back off aggressively
       currentInterval = Math.min(currentInterval * 2, 60000);
     }
-    if (!(currentPlayback && Date.now() < rateLimitedUntil)) {
+    if (!(liveData && Date.now() < rateLimitedUntil)) {
       dom.offlineDetail.textContent = lastError || 'No response from Spotify (no details available)';
       showState('offline');
     }
@@ -495,6 +545,7 @@ function handleRateLimit(retryAfterSec) {
   const fallback = Math.min(30 * Math.pow(2, rateLimitHits - 1), 300);
   const waitMs = Math.max(retryAfterSec || 0, fallback) * 1000;
   rateLimitedUntil = Date.now() + waitMs;
+  saveNet();
   console.warn('[Spotify] Rate limited. Pausing requests for', waitMs, 'ms');
 }
 
@@ -804,7 +855,7 @@ function formatTime(ms) {
 // ── Update check ──────────────────────────────────────────────────
 // Looks for a newer GitHub release every 6 hours. Keep WIDGET_VERSION in sync
 // with manifest.json.
-const WIDGET_VERSION = '1.0.3';
+const WIDGET_VERSION = '1.0.5';
 const UPDATE_TAG_PREFIX = 'XE-Player-for-Spotify-v';
 const UPDATE_API_URL = 'https://api.github.com/repos/AlexKipping/Alex-Xeneon-Edge-Widgets/releases?per_page=30';
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
@@ -871,7 +922,8 @@ setInterval(checkForUpdate, 30 * 60 * 1000);
 
 // ── Init ──────────────────────────────────────────────────────────
 // Show the last known view straight away; "Connecting..." only when there is nothing saved
-if (!restoreSnapshot()) showState('loading');
+snapshotShown = restoreSnapshot();
+if (!snapshotShown) showState('loading');
 
 // Start after a short delay to let iCUE settings apply
 setTimeout(() => {
@@ -881,5 +933,5 @@ setTimeout(() => {
 // Poll again right away when the page comes back into view (page switch on the
 // display), instead of waiting out a long idle interval or a stalled timer
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && pollTimer) scheduleNextPoll(0);
+  if (!document.hidden && pollTimer) scheduleNextPoll(initialPollDelay());
 });

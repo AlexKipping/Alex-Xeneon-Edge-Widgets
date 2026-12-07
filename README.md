@@ -13,12 +13,12 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 
 Go to releases. Download .icuewidget file. Import in iCUE
 
-- [XE Player for Spotify v1.0.3](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.3)
+- [XE Player for Spotify v1.0.5](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.5)
 - [XE Sports Tracker v1.0.3](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.3)
 - [XE Toolbox Pro v1.0.0](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.0)
 - [XE Weather Pro v1.0.0](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.0)
 
-XE Player for Spotify and XE Sports Tracker check GitHub every 6 hours and show a notice in the widget when a newer release is available.
+XE Player for Spotify, XE Sports Tracker and XE Weather Pro check GitHub every 6 hours and show a notice in the widget when a newer release is available.
 
 ## XE Player for Spotify setup
 
