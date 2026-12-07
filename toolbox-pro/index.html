@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tr('Toolbox Pro')</title>
+    <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles/main.css" />
+    <link rel="stylesheet" href="styles/tools.css" />
+
+    <!-- iCUE controls (settings panel) -->
+    <meta name="x-icue-property" content="startTab"
+          data-label="tr('Start tab')" data-type="combobox"
+          data-default="'home'"
+          data-values="[{'key':'home','value':'Home'},{'key':'calculator','value':'Calculator'},{'key':'currency','value':'Currency'},{'key':'units','value':'Units'},{'key':'timer','value':'Timer'},{'key':'clock','value':'Clock'},{'key':'energy','value':'Energy'}]" />
+
+    <meta name="x-icue-property" content="enableCalculator"
+          data-label="tr('Show Calculator')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="enableCurrency"
+          data-label="tr('Show Currency')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="enableUnits"
+          data-label="tr('Show Units')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="enableTimer"
+          data-label="tr('Show Timer')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="enableClock"
+          data-label="tr('Show World clock')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="enableEnergy"
+          data-label="tr('Show Energy prices')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="homeTitle"
+          data-label="tr('Show title on homepage')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="autoHomeEnabled"
+          data-label="tr('Return to homepage after inactivity')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="autoHome"
+          data-label="tr('Seconds of inactivity before returning to homepage')" data-type="slider"
+          data-default="30" data-min="5" data-max="300" data-step="5" data-unit-label="'s'" />
+
+    <meta name="x-icue-property" content="numpadMode"
+          data-label="tr('Calculator: numpad mode')" data-type="tab-buttons"
+          data-default="'on'"
+          data-values="[{'key':'on','value':'On'},{'key':'symbols','value':'Symbols only'},{'key':'off','value':'Off'}]" />
+
+    <meta name="x-icue-property" content="keyboardInput"
+          data-label="tr('Keyboard input')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="clock24h"
+          data-label="tr('Clock: 24-hour format')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="clockZone1"
+          data-label="tr('Clock: city 1')" data-type="combobox" data-default="'local'"
+          data-values="[{'key':'local','value':'Local time'},{'key':'none','value':'Off'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="clockZone2"
+          data-label="tr('Clock: city 2')" data-type="combobox" data-default="'Europe/London'"
+          data-values="[{'key':'local','value':'Local time'},{'key':'none','value':'Off'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="clockZone3"
+          data-label="tr('Clock: city 3')" data-type="combobox" data-default="'America/New_York'"
+          data-values="[{'key':'local','value':'Local time'},{'key':'none','value':'Off'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="clockZone4"
+          data-label="tr('Clock: city 4')" data-type="combobox" data-default="'Asia/Tokyo'"
+          data-values="[{'key':'local','value':'Local time'},{'key':'none','value':'Off'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="clockZone5"
+          data-label="tr('Clock: city 5 (medium and larger sizes)')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'local','value':'Local time'},{'key':'none','value':'Off'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="clockZone6"
+          data-label="tr('Clock: city 6 (medium and larger sizes)')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'local','value':'Local time'},{'key':'none','value':'Off'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="clockZone7"
+          data-label="tr('Clock: city 7 (medium and larger sizes)')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'local','value':'Local time'},{'key':'none','value':'Off'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="clockZone8"
+          data-label="tr('Clock: city 8 (medium and larger sizes)')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'local','value':'Local time'},{'key':'none','value':'Off'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="localZone"
+          data-label="tr('Clock: local time zone')" data-type="combobox" data-default="'pc'"
+          data-values="[{'key':'pc','value':'Use PC setting'},{'key':'Asia/Dubai','value':'Abu Dhabi / Dubai'},{'key':'Africa/Addis_Ababa','value':'Addis Ababa'},{'key':'Australia/Adelaide','value':'Adelaide'},{'key':'Africa/Algiers','value':'Algiers'},{'key':'Europe/Amsterdam','value':'Amsterdam'},{'key':'America/Anchorage','value':'Anchorage'},{'key':'Europe/Athens','value':'Athens'},{'key':'Pacific/Auckland','value':'Auckland'},{'key':'Asia/Baghdad','value':'Baghdad'},{'key':'Asia/Bangkok','value':'Bangkok'},{'key':'Europe/Belgrade','value':'Belgrade'},{'key':'Europe/Berlin','value':'Berlin'},{'key':'America/Bogota','value':'Bogota'},{'key':'Australia/Brisbane','value':'Brisbane'},{'key':'Europe/Brussels','value':'Brussels'},{'key':'Europe/Bucharest','value':'Bucharest'},{'key':'Europe/Budapest','value':'Budapest'},{'key':'America/Argentina/Buenos_Aires','value':'Buenos Aires'},{'key':'Africa/Cairo','value':'Cairo'},{'key':'Africa/Casablanca','value':'Casablanca'},{'key':'America/Chicago','value':'Chicago'},{'key':'Europe/Copenhagen','value':'Copenhagen'},{'key':'America/Denver','value':'Denver'},{'key':'Asia/Dhaka','value':'Dhaka'},{'key':'Europe/Dublin','value':'Dublin'},{'key':'America/Halifax','value':'Halifax'},{'key':'Europe/Helsinki','value':'Helsinki'},{'key':'Asia/Ho_Chi_Minh','value':'Ho Chi Minh City'},{'key':'Asia/Hong_Kong','value':'Hong Kong'},{'key':'Pacific/Honolulu','value':'Honolulu'},{'key':'Europe/Istanbul','value':'Istanbul'},{'key':'Asia/Jakarta','value':'Jakarta'},{'key':'Asia/Jerusalem','value':'Jerusalem'},{'key':'Africa/Johannesburg','value':'Johannesburg'},{'key':'Asia/Karachi','value':'Karachi'},{'key':'Asia/Kathmandu','value':'Kathmandu'},{'key':'Asia/Kuala_Lumpur','value':'Kuala Lumpur'},{'key':'Europe/Kyiv','value':'Kyiv'},{'key':'Africa/Lagos','value':'Lagos'},{'key':'America/Lima','value':'Lima'},{'key':'Europe/Lisbon','value':'Lisbon'},{'key':'Europe/London','value':'London'},{'key':'America/Los_Angeles','value':'Los Angeles'},{'key':'Europe/Madrid','value':'Madrid'},{'key':'Asia/Manila','value':'Manila'},{'key':'Australia/Melbourne','value':'Melbourne'},{'key':'America/Mexico_City','value':'Mexico City'},{'key':'Europe/Moscow','value':'Moscow'},{'key':'Asia/Kolkata','value':'Mumbai / Delhi'},{'key':'Africa/Nairobi','value':'Nairobi'},{'key':'America/New_York','value':'New York'},{'key':'Europe/Oslo','value':'Oslo'},{'key':'Australia/Perth','value':'Perth'},{'key':'America/Phoenix','value':'Phoenix'},{'key':'Europe/Prague','value':'Prague'},{'key':'Atlantic/Reykjavik','value':'Reykjavik'},{'key':'Europe/Riga','value':'Riga'},{'key':'Asia/Riyadh','value':'Riyadh'},{'key':'Europe/Rome','value':'Rome'},{'key':'America/Santiago','value':'Santiago'},{'key':'America/Sao_Paulo','value':'Sao Paulo'},{'key':'Asia/Seoul','value':'Seoul'},{'key':'Asia/Shanghai','value':'Shanghai'},{'key':'Asia/Singapore','value':'Singapore'},{'key':'Europe/Sofia','value':'Sofia'},{'key':'Europe/Stockholm','value':'Stockholm'},{'key':'Australia/Sydney','value':'Sydney'},{'key':'Asia/Taipei','value':'Taipei'},{'key':'Europe/Tallinn','value':'Tallinn'},{'key':'Asia/Tehran','value':'Tehran'},{'key':'Asia/Tokyo','value':'Tokyo'},{'key':'America/Toronto','value':'Toronto'},{'key':'UTC','value':'UTC'},{'key':'America/Vancouver','value':'Vancouver'},{'key':'Europe/Vienna','value':'Vienna'},{'key':'Europe/Vilnius','value':'Vilnius'},{'key':'Europe/Warsaw','value':'Warsaw'},{'key':'Europe/Zurich','value':'Zurich'}]" />
+
+    <meta name="x-icue-property" content="clockLang"
+          data-label="tr('Language for dates, numbers and currency names')" data-type="combobox" data-default="'pc'"
+          data-values="[{'key':'pc','value':'Use PC setting'},{'key':'en-GB','value':'English (UK)'},{'key':'en-US','value':'English (US)'},{'key':'da-DK','value':'Danish'},{'key':'sv-SE','value':'Swedish'},{'key':'nb-NO','value':'Norwegian'},{'key':'fi-FI','value':'Finnish'},{'key':'de-DE','value':'German'},{'key':'nl-NL','value':'Dutch'},{'key':'fr-FR','value':'French'},{'key':'es-ES','value':'Spanish'},{'key':'it-IT','value':'Italian'},{'key':'pt-PT','value':'Portuguese'},{'key':'pl-PL','value':'Polish'}]" />
+
+    <meta name="x-icue-property" content="energyRegion"
+          data-label="tr('Energy: price area')" data-type="combobox" data-default="'DK2'"
+          data-values="[{'key':'AT','value':'Austria'},{'key':'DK1','value':'Denmark West (DK1)'},{'key':'DK2','value':'Denmark East (DK2)'},{'key':'FI','value':'Finland'},{'key':'DE','value':'Germany'},{'key':'NL','value':'Netherlands'},{'key':'NO1','value':'Norway NO1 (Oslo)'},{'key':'NO2','value':'Norway NO2 (Kristiansand)'},{'key':'NO3','value':'Norway NO3 (Trondheim)'},{'key':'NO4','value':'Norway NO4 (Tromso)'},{'key':'NO5','value':'Norway NO5 (Bergen)'},{'key':'ES','value':'Spain'},{'key':'SE1','value':'Sweden SE1 (Lulea)'},{'key':'SE2','value':'Sweden SE2 (Sundsvall)'},{'key':'SE3','value':'Sweden SE3 (Stockholm)'},{'key':'SE4','value':'Sweden SE4 (Malmo)'},{'key':'UK-A','value':'UK Eastern England (Agile)'},{'key':'UK-B','value':'UK East Midlands (Agile)'},{'key':'UK-C','value':'UK London (Agile)'},{'key':'UK-D','value':'UK Merseyside and N Wales (Agile)'},{'key':'UK-E','value':'UK West Midlands (Agile)'},{'key':'UK-F','value':'UK North East England (Agile)'},{'key':'UK-G','value':'UK North West England (Agile)'},{'key':'UK-H','value':'UK Southern England (Agile)'},{'key':'UK-J','value':'UK South East England (Agile)'},{'key':'UK-K','value':'UK South Wales (Agile)'},{'key':'UK-L','value':'UK South West England (Agile)'},{'key':'UK-M','value':'UK Yorkshire (Agile)'},{'key':'UK-N','value':'UK South Scotland (Agile)'},{'key':'UK-P','value':'UK North Scotland (Agile)'}]" />
+
+    <meta name="x-icue-property" content="energyCurrency"
+          data-label="tr('Energy: currency')" data-type="combobox" data-default="'area'"
+          data-values="[{'key':'pc','value':'Local (PC region)'},{'key':'area','value':'Price area local currency'},{'key':'EUR','value':'Euro (EUR)'},{'key':'USD','value':'US dollar (USD)'},{'key':'GBP','value':'British pound (GBP)'},{'key':'DKK','value':'Danish krone (DKK)'},{'key':'SEK','value':'Swedish krona (SEK)'},{'key':'NOK','value':'Norwegian krone (NOK)'},{'key':'CHF','value':'Swiss franc (CHF)'},{'key':'PLN','value':'Polish zloty (PLN)'},{'key':'CZK','value':'Czech koruna (CZK)'},{'key':'CAD','value':'Canadian dollar (CAD)'},{'key':'AUD','value':'Australian dollar (AUD)'},{'key':'JPY','value':'Japanese yen (JPY)'},{'key':'CNY','value':'Chinese yuan (CNY)'},{'key':'INR','value':'Indian rupee (INR)'}]" />
+
+    <meta name="x-icue-property" content="energyVat"
+          data-label="tr('Energy: add VAT to the price')" data-type="slider"
+          data-default="0" data-min="0" data-max="30" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="surfaceTint"
+          data-label="tr('Surface tint')" data-type="color" data-default="'#000000'" />
+
+    <meta name="x-icue-property" content="bgTransparency"
+          data-label="tr('Surface fade')" data-type="slider"
+          data-default="0" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="controlOpacity"
+          data-label="tr('Button and panel opacity')" data-type="slider"
+          data-default="70" data-min="20" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="textColor"
+          data-label="tr('Text color')" data-type="color" data-default="'#FFFFFF'" />
+
+    <meta name="x-icue-property" content="accentColor"
+          data-label="tr('Accent color')" data-type="color" data-default="'#FF9F0A'" />
+
+    <script type="application/json" id="x-icue-groups">
+    [
+        { "title": "tr('General')", "properties": ["startTab", "enableCalculator", "enableCurrency", "enableUnits", "enableTimer", "enableClock", "enableEnergy", "homeTitle", "autoHomeEnabled", "autoHome", "numpadMode", "keyboardInput", "clock24h", "clockZone1", "clockZone2", "clockZone3", "clockZone4", "clockZone5", "clockZone6", "clockZone7", "clockZone8", "localZone", "clockLang", "energyRegion", "energyCurrency", "energyVat", "surfaceTint", "bgTransparency", "controlOpacity", "textColor", "accentColor"] }
+    ]
+    </script>
+</head>
+<body>
+
+<div id="surface"></div>
+<input id="kbd-sink" type="text" readonly inputmode="none" autocomplete="off" aria-hidden="true" tabindex="-1" />
+
+<div id="app">
+    <div class="topbar">
+        <button id="home-btn" class="home-btn" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3.5 11L12 3.8 20.5 11M5.8 9.5V20h4.4v-5.5h3.6V20h4.4V9.5"/></svg></button>
+        <nav class="tabs" aria-label="Mode">
+            <button class="tab" data-tab="calculator">Calc<span class="more">ulator</span></button>
+            <button class="tab" data-tab="currency">Currency</button>
+            <button class="tab" data-tab="units">Units</button>
+            <button class="tab" data-tab="timer">Timer</button>
+            <button class="tab" data-tab="clock">Clock</button>
+            <button class="tab" data-tab="energy">Energy</button>
+        </nav>
+    </div>
+
+    <!-- ===== Homepage ===== -->
+    <section id="view-home" class="view active">
+        <h1 id="home-title" class="home-title">Toolbox Pro</h1>
+        <button class="tile" data-tab="calculator">
+            <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg>
+            <span>Calculator</span>
+        </button>
+        <button class="tile" data-tab="currency">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-1-1.5-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2s1.1 1.7 2.8 2.1c1.7.4 2.8.9 2.8 2.1s-1.2 2-2.8 2c-1.3 0-2.4-.6-2.9-1.6M12 6v1.7M12 16.3V18"/></svg>
+            <span>Currency</span>
+        </button>
+        <button class="tile" data-tab="units">
+            <svg viewBox="0 0 24 24"><path d="M3.5 16.5l13-13 4 4-13 13zM7.5 12.5l2 2M10.5 9.5l1.5 1.5M13.5 6.5l2 2"/></svg>
+            <span>Units</span>
+        </button>
+        <button class="tile" data-tab="timer">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5M12 3v3M18.5 6.8l1.3-1.3"/></svg>
+            <span>Timer</span>
+        </button>
+        <button class="tile" data-tab="clock">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.6 2.4-3.9 5.2-3.9 8.5s1.3 6.1 3.9 8.5c2.6-2.4 3.9-5.2 3.9-8.5S14.6 5.9 12 3.5z"/></svg>
+            <span>World clock</span>
+        </button>
+        <button class="tile" data-tab="energy">
+            <svg viewBox="0 0 24 24"><path d="M13 2.8L5.5 13.2H11L10 21.2l7.5-10.4H12z"/></svg>
+            <span>Energy</span>
+        </button>
+    </section>
+
+    <!-- ===== Calculator ===== -->
+    <section id="view-calculator" class="view">
+        <div class="calc-left">
+            <div class="display panel">
+                <button id="hist-toggle" class="hist-btn" aria-label="History"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2"/></svg><span>History</span></button>
+                <div id="calc-expr" class="expr"><span></span></div>
+                <div id="calc-result" class="result">0</div>
+            </div>
+            <div class="history panel" id="history-wrap">
+                <div class="history-head">
+                    <button id="hist-title" class="hist-pill" aria-label="Close history"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2"/></svg><span>History</span></button>
+                    <button id="hist-clear" class="link-btn">Clear</button>
+                </div>
+                <div id="history" class="history-list"></div>
+            </div>
+        </div>
+
+        <div class="keypad" id="calc-keys">
+            <button class="key" data-k="7">7</button>
+            <button class="key" data-k="8">8</button>
+            <button class="key" data-k="9">9</button>
+            <button class="key op" data-k="/">&divide;</button>
+            <button class="key fn" data-k="ac">AC</button>
+            <button class="key fn" data-k="back" aria-label="Backspace"><svg viewBox="0 0 24 24"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>
+
+            <button class="key" data-k="4">4</button>
+            <button class="key" data-k="5">5</button>
+            <button class="key" data-k="6">6</button>
+            <button class="key op" data-k="*">&times;</button>
+            <button class="key fn" data-k="(">(</button>
+            <button class="key fn" data-k=")">)</button>
+
+            <button class="key" data-k="1">1</button>
+            <button class="key" data-k="2">2</button>
+            <button class="key" data-k="3">3</button>
+            <button class="key op" data-k="-">&minus;</button>
+            <button class="key fn" data-k="%">%</button>
+            <button class="key eq tall" data-k="eq">=</button>
+
+            <button class="key wide" data-k="0">0</button>
+            <button class="key" data-k=".">.</button>
+            <button class="key op" data-k="+">+</button>
+            <button class="key fn" data-k="ans">Ans</button>
+        </div>
+    </section>
+
+    <!-- ===== Currency + Units (shared converter) ===== -->
+    <section id="view-convert" class="view">
+        <div class="conv-top">
+            <div id="cat-row" class="cat-row"></div>
+        </div>
+
+        <div class="conv-body">
+            <div class="conv-hist panel" id="conv-hist" hidden>
+                <div class="history-head">
+                    <button id="conv-hist-title" class="conv-pill" aria-label="Close history"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2"/></svg><span id="conv-hist-name"></span></button>
+                    <button id="conv-hist-clear" class="link-btn">Clear</button>
+                </div>
+                <div id="conv-hist-list" class="history-list"></div>
+            </div>
+            <div class="conv-cards">
+                <div class="card" data-side="from">
+                    <div class="card-top">
+                        <button class="sel" data-pick="from">
+                            <span class="badge"></span><span class="sel-name"></span>
+                            <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                        </button>
+                        <button class="star" data-star="from" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button>
+                    </div>
+                    <div class="amount" data-activate="from"><span class="amount-text">0</span></div>
+                    <div class="chips" data-chips="from"></div>
+                </div>
+
+                <div class="swap-row">
+                    <button id="conv-hist-btn" class="conv-hist-btn" aria-label="History"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2"/></svg><span>History</span></button>
+                    <button class="swap" id="swap" aria-label="Flip">
+                    <svg viewBox="0 0 24 24"><path d="M8 4v15M8 4L4 8M8 4l4 4M16 20V5M16 20l-4-4M16 20l4-4"/></svg>
+                </button>
+                </div>
+
+                <div class="card" data-side="to">
+                    <div class="card-top">
+                        <button class="sel" data-pick="to">
+                            <span class="badge"></span><span class="sel-name"></span>
+                            <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                        </button>
+                        <button class="star" data-star="to" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button>
+                    </div>
+                    <div class="amount" data-activate="to"><span class="amount-text">0</span></div>
+                    <div class="chips" data-chips="to"></div>
+                </div>
+            </div>
+
+            <div class="keypad numpad" id="num-keys">
+                <button class="key" data-n="7">7</button>
+                <button class="key" data-n="8">8</button>
+                <button class="key" data-n="9">9</button>
+                <button class="key fn" data-n="back" aria-label="Backspace"><svg viewBox="0 0 24 24"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>
+
+                <button class="key" data-n="4">4</button>
+                <button class="key" data-n="5">5</button>
+                <button class="key" data-n="6">6</button>
+                <button class="key fn" data-n="clear">C</button>
+
+                <button class="key" data-n="1">1</button>
+                <button class="key" data-n="2">2</button>
+                <button class="key" data-n="3">3</button>
+                <button class="key fn tall" data-n="neg">+/&minus;</button>
+
+                <button class="key wide" data-n="0">0</button>
+                <button class="key" data-n=".">.</button>
+            </div>
+        </div>
+
+        <div class="conv-foot">
+            <span id="rate-line"></span>
+            <span class="foot-right">
+                <span id="rate-meta"></span>
+                <button id="refresh" class="link-btn" aria-label="Refresh rates"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></svg></button>
+            </span>
+        </div>
+
+        <div id="conv-msg" class="conv-msg" hidden></div>
+    </section>
+
+    <!-- ===== Timer / Stopwatch ===== -->
+    <section id="view-timer" class="view">
+        <div class="seg-row">
+            <button class="seg on" data-tm="timer">Timer</button>
+            <button class="seg" data-tm="stopwatch">Stopwatch</button>
+        </div>
+        <div class="tm-body">
+            <div class="tm-left">
+                <div id="tm-display" class="tm-display panel">
+                    <div id="tm-label" class="tm-label"></div>
+                    <div id="tm-time" class="tm-time">00:00</div>
+                </div>
+                <div id="tm-presets" class="tm-presets">
+                    <button class="chip" data-preset="60">1 min</button>
+                    <button class="chip" data-preset="300">5 min</button>
+                    <button class="chip" data-preset="600">10 min</button>
+                    <button class="chip" data-preset="900">15 min</button>
+                    <button class="chip" data-preset="1800">30 min</button>
+                    <button class="chip" data-preset="3600">1 h</button>
+                </div>
+                <div id="sw-laps" class="sw-laps panel" hidden></div>
+            </div>
+
+            <div id="tm-pad" class="tm-pad">
+                <button class="key" data-t="7">7</button>
+                <button class="key" data-t="8">8</button>
+                <button class="key" data-t="9">9</button>
+                <button class="key fn" data-t="back" aria-label="Backspace"><svg viewBox="0 0 24 24"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>
+
+                <button class="key" data-t="4">4</button>
+                <button class="key" data-t="5">5</button>
+                <button class="key" data-t="6">6</button>
+                <button class="key fn" data-t="reset">Reset</button>
+
+                <button class="key" data-t="1">1</button>
+                <button class="key" data-t="2">2</button>
+                <button class="key" data-t="3">3</button>
+                <button class="key eq tall" data-t="start" id="tm-start">Start</button>
+
+                <button class="key wide" data-t="0">0</button>
+                <button class="key" data-t="00">00</button>
+            </div>
+
+            <div id="sw-pad" class="sw-pad" hidden>
+                <button class="key fn" data-s="lap" id="sw-lap">Lap</button>
+                <button class="key eq" data-s="start" id="sw-start">Start</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== World clock ===== -->
+    <section id="view-clock" class="view">
+        <div id="clock-grid" class="clock-grid"></div>
+    </section>
+
+    <!-- ===== Energy prices ===== -->
+    <section id="view-energy" class="view">
+        <div class="en-body">
+            <div class="en-side">
+                <div class="en-now panel">
+                    <div id="en-now-label" class="en-now-label"></div>
+                    <div id="en-now-price" class="en-now-price">&mdash;</div>
+                    <div id="en-now-unit" class="en-now-unit"></div>
+                    <div id="en-badge" class="en-badge"></div>
+                </div>
+                <div class="en-stats panel">
+                    <div><span>Low</span><b id="en-min">&mdash;</b></div>
+                    <div><span>Avg</span><b id="en-avg">&mdash;</b></div>
+                    <div><span>High</span><b id="en-max">&mdash;</b></div>
+                </div>
+                <div id="en-apps" class="en-apps panel" hidden>
+                    <div id="en-apps-head" class="en-apps-head"></div>
+                    <div id="en-apps-list" class="en-apps-list"></div>
+                </div>
+            </div>
+            <div class="en-chart-wrap panel">
+                <div class="en-chart-head">
+                    <div class="seg-row small">
+                        <button class="seg on" data-day="today">Today</button>
+                        <button class="seg" data-day="tomorrow">Tomorrow</button>
+                    </div>
+                    <span id="en-meta" class="en-meta"></span>
+                    <button id="en-refresh" class="link-btn" aria-label="Refresh prices"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></svg></button>
+                </div>
+                <div id="en-chart" class="en-chart">
+                    <div id="en-yaxis" class="en-yaxis"></div>
+                    <div id="en-bars" class="en-bars"></div>
+                </div>
+                <div id="en-axis" class="en-axis"></div>
+            </div>
+        </div>
+        <div id="en-msg" class="conv-msg" hidden></div>
+    </section>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- ===== Picker overlay ===== -->
+    <div id="picker" class="picker" hidden>
+        <div class="picker-head">
+            <span id="picker-title">Select</span>
+            <input id="picker-search" type="text" placeholder="Search" autocomplete="off" spellcheck="false" />
+            <button id="picker-close" class="key fn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div id="picker-list" class="picker-list"></div>
+    </div>
+</div>
+
+<script src="scripts/engine.js"></script>
+<script src="scripts/main.js"></script>
+<script src="scripts/tools.js"></script>
+<script>
+    icueEvents = {
+        onICUEInitialized: start,
+        onDataUpdated: applyProps
+    };
+
+    // In iCUE the flag is injected before this script runs. Outside iCUE (browser preview) start directly.
+    if (typeof iCUE_initialized === 'undefined' || iCUE_initialized) start();
+</script>
+</body>
+</html>

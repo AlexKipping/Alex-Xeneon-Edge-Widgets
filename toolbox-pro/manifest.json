@@ -1,0 +1,33 @@
+{
+  "author": "Alex",
+  "id": "com.alex.toolbox-pro",
+  "name": "Toolbox Pro",
+  "description": "Calculator with currency and unit converters, timer and stopwatch, world clock, European energy prices and a transparent background option.",
+  "version": "1.0.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.47",
+  "min_framework_version": "1.4.0",
+  "os": [
+    {
+      "platform": "windows"
+    }
+  ],
+  "interactive": true,
+  "permissions": [
+    { "type": "url", "domain": "er-api.com" },
+    { "type": "url", "domain": "elprisenligenu.dk" },
+    { "type": "url", "domain": "elprisetjustnu.se" },
+    { "type": "url", "domain": "hvakosterstrommen.no" },
+    { "type": "url", "domain": "awattar.de" },
+    { "type": "url", "domain": "awattar.at" },
+    { "type": "url", "domain": "energyzero.nl" },
+    { "type": "url", "domain": "spot-hinta.fi" },
+    { "type": "url", "domain": "apidatos.ree.es" },
+    { "type": "url", "domain": "octopus.energy" }
+  ],
+  "supported_devices": [
+    {
+      "type": "dashboard_lcd"
+    }
+  ]
+}
