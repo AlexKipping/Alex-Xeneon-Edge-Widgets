@@ -2,7 +2,7 @@
 	"author": "Alex",
 	"id": "com.alex.xe-sports-tracker",
 	"name": "XE Sports Tracker",
-	"description": "F1 race countdown and standings plus BWF badminton matches in one widget. Switch sport by touch, or let it rotate after inactivity.",
+	"description": "F1 race countdown and standings, BWF badminton matches and handball matches in one widget. Switch sport by touch, or let it rotate after inactivity.",
 	"version": "1.0.1",
 	"preview_icon": "resources/icon.svg",
 	"min_app_version": "5.47",
@@ -50,6 +50,22 @@
 		{
 			"type": "url",
 			"domain": "api.parse.bot"
+		},
+		{
+			"type": "url",
+			"domain": "api-sports.io"
+		},
+		{
+			"type": "url",
+			"domain": "eurohandball.com"
+		},
+		{
+			"type": "url",
+			"domain": "r.jina.ai"
+		},
+		{
+			"type": "url",
+			"domain": "github.com"
 		}
 	]
 }
