@@ -62,7 +62,7 @@ const Shell = (function () {
         clearTimeout(idleTimer);
         idleTimer = null;
         if (prop('autoSwitch', true) === false || enabledList.length < 2) return;
-        const secs = Math.max(5, Number(prop('idleSeconds', 30)) || 30);
+        const secs = Math.max(5, Number(prop('idleSeconds', 120)) || 120);
         idleTimer = setTimeout(() => {
             const i = enabledList.indexOf(active);
             show(enabledList[(i + 1) % enabledList.length]);

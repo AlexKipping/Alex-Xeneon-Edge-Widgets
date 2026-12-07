@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>XE Sports Tracker - Setup</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0a0a0a;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 40px;
+    }
+    .container { max-width: 720px; width: 100%; }
+    a { color: #ff7a1a; }
+
+    .header { display: flex; align-items: center; gap: 16px; margin-bottom: 32px; }
+    .header-icon { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+    .header-icon img { width: 100%; height: 100%; object-fit: contain; }
+    .header-title { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+    .header-subtitle { font-size: 14px; color: #555555; line-height: 1.3; }
+
+    .card { background: #141414; border: 1px solid #1a1a1a; border-radius: 12px; padding: 28px 32px; margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+      background: #ff7a1a; color: #0a0a0a; font-size: 12px; font-weight: 700;
+    }
+    .step-num.done { background: #1DB954; }
+    .section-title { font-size: 12px; font-weight: 600; color: #555555; text-transform: uppercase; letter-spacing: 0.06em; margin: 28px 0 12px; }
+
+    .intro { font-size: 14px; color: #888888; line-height: 1.7; }
+    .intro strong { color: #cccccc; }
+
+    .instruction { font-size: 14px; color: #888888; line-height: 1.7; margin-bottom: 8px; padding-left: 20px; position: relative; }
+    .instruction::before { content: ''; position: absolute; left: 0; top: 11px; width: 5px; height: 5px; border-radius: 50%; background: #333333; }
+    .instruction strong { color: #cccccc; }
+    .note { font-size: 13px; color: #666666; line-height: 1.6; margin-top: 12px; }
+    .note strong { color: #999999; }
+
+    label { display: block; font-size: 12px; color: #555555; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+    input {
+      width: 100%; padding: 12px 16px; border-radius: 8px; border: 1px solid #2a2a2a; background: #0a0a0a; color: #ffffff;
+      font-size: 14px; font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace; outline: none; transition: border-color 0.15s;
+    }
+    input:focus { border-color: #ff7a1a; }
+    input::placeholder { color: #333333; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 24px;
+      border: 1px solid #2a2a2a; border-radius: 8px; background: transparent; color: #ffffff;
+      font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; font-family: inherit;
+    }
+    .btn:hover { background: #ffffff; color: #0a0a0a; border-color: #ffffff; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+    .btn:disabled:hover { background: transparent; color: #ffffff; border-color: #2a2a2a; }
+    .btn-row { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+
+    .msg { font-size: 13px; margin-top: 10px; min-height: 20px; line-height: 1.4; }
+    .msg.success { color: #1DB954; }
+    .msg.error { color: #ff4444; }
+    .msg.info { color: #ffaa00; }
+
+    .footer { text-align: center; padding: 20px 0 0; }
+    .footer p { font-size: 12px; color: #333333; line-height: 1.5; }
+
+    @media (max-width: 600px) {
+      body { padding: 20px; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-icon"><img src="icon.svg" alt="" /></div>
+      <div>
+        <div class="header-title">XE Sports Tracker</div>
+        <div class="header-subtitle">Setup</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="intro">
+        Badminton and Handball read their data from different providers, and each needs its own free account and API key.
+        Formula 1 needs no key. Set up only the sports you plan to turn on in the widget.
+        <strong>This page does not store your keys or send them anywhere except to the provider you test a key against.</strong>
+        A key is only kept in your iCUE widget settings once you paste it there.
+      </p>
+      <p class="note">This is an unofficial widget and is not affiliated with Parse.bot, API-Sports, the BWF or the EHF.</p>
+    </div>
+
+    <div class="section-title">Badminton - Parse.bot</div>
+
+    <div class="card">
+      <div class="card-title"><span class="step-num" id="bStep1">1</span>Create a Parse.bot account</div>
+      <p class="instruction">Go to <a href="https://parse.bot" target="_blank" rel="noopener">parse.bot</a> and sign up. The free tier is enough.</p>
+      <p class="instruction">Open the dashboard and copy your <strong>API key</strong>.</p>
+      <p class="note">
+        The free tier includes <strong>200 credits per month</strong> and <strong>5 requests per minute</strong>. Each call costs 1 credit.
+        The widget caches responses and only refreshes from the day before a tournament starts, so a normal month stays within the limit.
+        The footer of the Badminton view shows how many calls the widget has made this month.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="step-num" id="bStep2">2</span>Check the key (optional)</div>
+      <label for="bKey">Parse.bot API key</label>
+      <input type="password" id="bKey" placeholder="Paste your API key here..." autocomplete="off" spellcheck="false" />
+      <div class="btn-row">
+        <button class="btn" id="bTest" disabled>Test key</button>
+        <button class="btn" id="bShow" type="button">Show</button>
+      </div>
+      <p class="note">The test loads this year's tournament calendar once and <strong>uses 1 credit</strong>.</p>
+      <div id="bMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="step-num">3</span>Add it to the widget</div>
+      <p class="instruction">Open <strong>iCUE</strong>, select your <strong>Xeneon Edge</strong> and the <strong>XE Sports Tracker</strong> widget, then open its settings.</p>
+      <p class="instruction">Paste the key into <strong>Badminton Parse.bot API key</strong> and turn on <strong>Show Badminton</strong>.</p>
+      <p class="instruction">Optionally pick a nationality and turn on <strong>Refresh optimise</strong> to save credits.</p>
+    </div>
+
+    <div class="section-title">Handball - API-Sports</div>
+
+    <div class="card">
+      <div class="card-title"><span class="step-num" id="hStep1">1</span>Create an API-Sports account</div>
+      <p class="instruction">Go to <a href="https://dashboard.api-football.com/register" target="_blank" rel="noopener">dashboard.api-football.com/register</a> and create a free account. One account covers all API-Sports products, including Handball.</p>
+      <p class="instruction">Confirm your email address and log in to the dashboard.</p>
+      <p class="instruction">Copy your <strong>API key</strong> from the dashboard home page.</p>
+      <p class="note">
+        The free plan allows <strong>100 requests per day</strong>. One request returns every game on a date. The widget caches results and pauses
+        automatic refreshing when about 10 requests remain for the day. The free plan may limit which dates and seasons you can read,
+        and any such message from the API is shown inside the widget.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="step-num" id="hStep2">2</span>Check the key (optional)</div>
+      <label for="hKey">API-Sports key</label>
+      <input type="password" id="hKey" placeholder="Paste your API key here..." autocomplete="off" spellcheck="false" />
+      <div class="btn-row">
+        <button class="btn" id="hTest" disabled>Test key</button>
+        <button class="btn" id="hShow" type="button">Show</button>
+      </div>
+      <p class="note">The test calls the account status endpoint, which should not count against your daily requests.</p>
+      <div id="hMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="step-num">3</span>Add it to the widget</div>
+      <p class="instruction">In the same widget settings, paste the key into <strong>Handball API-Sports key</strong> and turn on <strong>Show Handball</strong>.</p>
+      <p class="instruction">Optionally choose a <strong>Handball country</strong>, favourite teams and tournaments to exclude.</p>
+    </div>
+
+    <div class="footer">
+      <p>This page runs entirely in your browser. Keys are not stored.</p>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    function setMsg(el, kind, text) { el.className = 'msg ' + kind; el.textContent = text; }
+    function setDone(id) { const el = $(id); el.textContent = '✓'; el.className = 'step-num done'; }
+
+    function wire(prefix, test) {
+      const input = $(prefix + 'Key'), btn = $(prefix + 'Test'), show = $(prefix + 'Show'), msg = $(prefix + 'Msg');
+      input.addEventListener('input', () => { btn.disabled = input.value.trim().length < 8; msg.textContent = ''; msg.className = 'msg'; });
+      show.addEventListener('click', () => {
+        const hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        show.textContent = hidden ? 'Hide' : 'Show';
+      });
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        setMsg(msg, 'info', 'Checking...');
+        try {
+          setMsg(msg, 'success', await test(input.value.trim()));
+          setDone(prefix + 'Step1'); setDone(prefix + 'Step2');
+        } catch (e) {
+          setMsg(msg, 'error', e.message);
+        } finally {
+          btn.disabled = input.value.trim().length < 8;
+        }
+      });
+    }
+
+    // Badminton: same endpoint and header the widget uses (1 credit)
+    wire('b', async key => {
+      const url = 'https://api.parse.bot/scraper/9b6754e3-5d0f-436a-91b8-ec4da53973b7/list_tournaments?year=' + new Date().getFullYear();
+      let res;
+      try { res = await fetch(url, { headers: { 'X-API-Key': key, 'Accept': 'application/json' } }); }
+      catch (e) { throw new Error('Could not reach Parse.bot. Check your connection.'); }
+      if (res.status === 401 || res.status === 403) throw new Error('Parse.bot rejected the key (' + res.status + ').');
+      if (res.status === 429) throw new Error('Too many requests (429). The key may be valid, try again in a minute.');
+      if (!res.ok) throw new Error('Parse.bot returned ' + res.status + '.');
+      const json = await res.json();
+      if (json.status !== 'success') throw new Error('Parse.bot: ' + (json.error || json.status));
+      return 'Key works.';
+    });
+
+    // Handball: /status reports the plan and today's usage
+    wire('h', async key => {
+      let res;
+      try { res = await fetch('https://v1.handball.api-sports.io/status', { headers: { 'x-apisports-key': key, 'Accept': 'application/json' } }); }
+      catch (e) { throw new Error('Could not reach API-Sports. Check your connection.'); }
+      if (res.status === 401 || res.status === 403) throw new Error('API-Sports rejected the key (' + res.status + ').');
+      if (!res.ok) throw new Error('API-Sports returned ' + res.status + '.');
+      const json = await res.json();
+      const errs = Array.isArray(json.errors) ? json.errors : Object.values(json.errors || {});
+      if (errs.length) throw new Error(errs.map(String).join('; '));
+      const r = json.response || {};
+      const plan = r.subscription && r.subscription.plan, req = r.requests;
+      if (!plan && !req) throw new Error('The key was not recognised.');
+      return 'Key works' + (plan ? ' - plan: ' + plan : '') + (req ? ', ' + req.current + ' of ' + req.limit_day + ' requests used today.' : '.');
+    });
+  </script>
+</body>
+</html>

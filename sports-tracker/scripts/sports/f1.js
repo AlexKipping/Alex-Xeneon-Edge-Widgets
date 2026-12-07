@@ -6,6 +6,49 @@ const API_NEXT = BASE + "/next.json";
 const API_DRIVERS = BASE + "/driverStandings.json";
 const API_TEAMS = BASE + "/constructorStandings.json";
 
+// Primary source is OpenF1. Jolpica is kept as a fallback: its Cloudflare bot challenge blocked widget requests in Dec 2026.
+const OF1 = "https://api.openf1.org/v1/";
+
+// OpenF1 circuit_key -> Jolpica-style circuit id (used for the track outline lookups below).
+const OF1_CIRCUITS = {
+    10: "albert_park", 49: "shanghai", 46: "suzuka", 63: "bahrain", 149: "jeddah", 151: "miami",
+    23: "villeneuve", 22: "monaco", 15: "catalunya", 19: "red_bull_ring", 2: "silverstone", 7: "spa",
+    4: "hungaroring", 55: "zandvoort", 39: "monza", 153: "madring", 144: "baku", 12: "sepang",
+    61: "marina_bay", 9: "americas", 65: "rodriguez", 14: "interlagos", 152: "vegas", 150: "losail",
+    70: "yas_marina", 147: "portimao", 59: "istanbul"
+};
+
+// OpenF1 team name -> the team ids used for colours and bundled logos.
+function teamIdOf(name) {
+    const n = String(name || "").toLowerCase();
+    if (n.includes("red bull")) return "red_bull";
+    if (n.includes("racing bulls") || /\brb\b/.test(n)) return "rb";
+    const known = ["mercedes", "ferrari", "mclaren", "williams", "alpine", "haas", "audi", "cadillac"];
+    for (const k of known) if (n.includes(k)) return k;
+    if (n.includes("aston")) return "aston_martin";
+    return n.replace(/[^a-z0-9]+/g, "_");
+}
+
+// OpenF1 allows 3 requests per second, so every call goes through one queue with a gap between calls.
+let ofQueue = Promise.resolve();
+function ofGet(path) {
+    const run = async () => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+            await new Promise(r => setTimeout(r, 400));
+            const res = await fetch(OF1 + path);
+            if (res.status === 429) { await new Promise(r => setTimeout(r, 1200)); continue; }
+            if (res.status === 404) return [];   // OpenF1 answers 404 when a query matches nothing
+            if (!res.ok) throw new Error("OpenF1 HTTP " + res.status);
+            return res.json();
+        }
+        throw new Error("OpenF1 rate limited");
+    };
+    const p = ofQueue.then(run);
+    ofQueue = p.catch(() => {});
+    return p;
+}
+const byStart = (a, b) => (a.date_start < b.date_start ? -1 : a.date_start > b.date_start ? 1 : 0);
+
 const TRACK_PATHS = {
     "bahrain": "M30,70 L25,65 L25,60 L30,55 L40,55 L45,50 L55,50 L60,55 L65,50 L75,50 L80,55 L80,65 L75,70 L65,70 L60,75 L50,75 L45,80 L30,80 Z",
     "jeddah": "M20,20 Q30,15 40,20 T60,30 T80,40 Q85,50 80,60 T60,80 T40,85 Q20,80 20,70 Z",
@@ -178,18 +221,65 @@ function applyProps() {
 
 /* ---------------- Race ---------------- */
 
+// Both fetchers return { title, locality, circuitName, date, round, circuitId }, or null when no race is scheduled.
+async function fetchRaceOpenF1() {
+    // Include races that started up to 3 hours ago so the live state still shows.
+    const since = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 19);
+    const up = (await ofGet(`sessions?session_name=Race&date_start>=${since}`)).filter(x => !x.is_cancelled).sort(byStart);
+    if (!up.length) return null;
+    const s = up[0];
+    const meeting = (await ofGet(`meetings?meeting_key=${s.meeting_key}`))[0] || {};
+    const year = (await ofGet(`sessions?year=${s.year}&session_name=Race`)).filter(x => !x.is_cancelled).sort(byStart);
+    const round = year.findIndex(x => x.session_key === s.session_key) + 1;
+    return {
+        title: String(meeting.meeting_name || s.country_name || "Grand Prix").replace("Grand Prix", "GP"),
+        locality: meeting.location || s.location || "",
+        circuitName: meeting.circuit_short_name || s.circuit_short_name || "",
+        date: new Date(s.date_start),
+        round: round || "-",
+        circuitId: OF1_CIRCUITS[s.circuit_key] || ""
+    };
+}
+
+async function fetchRaceJolpica() {
+    const res = await fetch(API_NEXT);
+    if (!res.ok) throw new Error("Jolpica HTTP " + res.status);
+    const data = await res.json();
+    const r = data.MRData && data.MRData.RaceTable.Races[0];
+    if (!r) return null;
+    return {
+        title: r.raceName.replace("Grand Prix", "GP"),
+        locality: r.Circuit.Location.locality,
+        circuitName: r.Circuit.circuitName,
+        date: new Date(`${r.date}T${r.time || "12:00:00Z"}`),
+        round: r.round,
+        circuitId: r.Circuit.circuitId
+    };
+}
+
 async function loadRace() {
     try {
-        const res = await fetch(API_NEXT);
-        const data = await res.json();
-        if (!data.MRData || !data.MRData.RaceTable.Races.length) {
+        let race;
+        try {
+            race = await fetchRaceOpenF1();
+        } catch (e1) {
+            console.warn("OpenF1 race data unavailable", e1);
+            try {
+                race = await fetchRaceJolpica();
+            } catch (e2) {
+                throw new Error(`${e1.message}; ${e2.message}`);
+            }
+        }
+        if (!race) {
             if (!raceTime) UI.loading.textContent = "Season Finished";
             return;
         }
-        setupRace(data.MRData.RaceTable.Races[0]);
+        setupRace(race);
     } catch (e) {
         console.warn("Race data unavailable", e);
-        if (!raceTime) UI.loading.textContent = "Connection Lost";
+        // Show the real error text so the cause is visible on the widget, and retry soon.
+        if (!raceTime) UI.loading.textContent = "Connection Lost (" + (e && e.message ? e.message : e) + ")";
+        setTimeout(loadRace, 30000);
     }
 }
 
@@ -211,20 +301,20 @@ function fitTrack() {
 
 function setupRace(race) {
     UI.loading.style.display = 'none';
-    raceTitle = race.raceName.replace("Grand Prix", "GP");
+    raceTitle = race.title;
     UI.name.textContent = raceTitle;
 
-    const d = new Date(`${race.date}T${race.time || "12:00:00Z"}`);
+    const d = race.date;
     const dateStr = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     const timeStr = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-    UI.loc.textContent = `${race.Circuit.Location.locality} | ${race.Circuit.circuitName}`;
+    UI.loc.textContent = `${race.locality} | ${race.circuitName}`;
     UI.date.textContent = `${dateStr} ${timeStr}`;
     UI.round.textContent = `RD ${race.round}`;
-    const circuitId = race.Circuit.circuitId;
+    const circuitId = race.circuitId;
     // Show the hand-drawn fallback straight away, then swap in the real outline once loaded.
     setTrack(smoothPath(TRACK_PATHS[circuitId] || TRACK_PATHS["generic"]));
     realTrackPath(circuitId).then(d => {
-        if (d && raceTitle === race.raceName.replace("Grand Prix", "GP")) setTrack(d);
+        if (d && raceTitle === race.title) setTrack(d);
     });
 
     raceTime = d;
@@ -263,22 +353,123 @@ function tick() {
 
 /* ---------------- Standings ---------------- */
 
+// Both fetchers return { drivers, teams }, each { season, round, rows } with normalised rows:
+//   drivers: { pos, pts, num, code, given, family, team, teamId, wiki, head, prevPos, prevPts }
+//   teams:   { pos, pts, name, teamId, sub, wiki, prevPos, prevPts }
+// prevPos / prevPts describe the standings before the latest round (prevPts null = unknown).
+
+// Driver details are cached per season: OpenF1 only lists the drivers of one session, but the standings
+// also include drivers who have since left or only appeared in other rounds.
+function drvCacheLoad(year) {
+    try { return JSON.parse(localStorage.getItem('f1drv:' + year)) || {}; } catch (e) { return {}; }
+}
+function drvCacheSave(year, c) {
+    try { localStorage.setItem('f1drv:' + year, JSON.stringify(c)); } catch (e) { /* ignore */ }
+}
+
+async function fetchStandingsOpenF1() {
+    let year = new Date().getUTCFullYear(), races = [], done = [];
+    for (let i = 0; i < 2 && !done.length; i++, year--) {   // before round 1 of a new year, use last year's standings
+        races = (await ofGet(`sessions?year=${year}&session_name=Race`)).filter(x => !x.is_cancelled).sort(byStart);
+        done = races.filter(s => new Date(s.date_end) <= Date.now());
+    }
+    year++;
+    if (!done.length) return { drivers: { rows: [] }, teams: { rows: [] } };
+    const last = done[done.length - 1];
+    const round = races.indexOf(last) + 1;
+    const key = last.session_key;
+    const [cd, ct, dr] = await Promise.all([
+        ofGet(`championship_drivers?session_key=${key}`),
+        ofGet(`championship_teams?session_key=${key}`),
+        ofGet(`drivers?session_key=${key}`)
+    ]);
+
+    const cache = drvCacheLoad(year);
+    const slim = d => ({ code: d.name_acronym, given: d.first_name, family: d.last_name, team: d.team_name, head: d.headshot_url });
+    dr.forEach(d => { cache[d.driver_number] = slim(d); });
+    // Drivers missing from the latest race (left the grid, or only drove in other rounds): look them up across the season.
+    // Session keys grow with time, so a lower bound just before round 1 keeps last year's rows out of the way.
+    for (const r of cd) {
+        if (cache[r.driver_number] || !races.length) continue;
+        const rows = (await ofGet(`drivers?driver_number=${r.driver_number}&session_key>=${races[0].session_key - 100}`))
+            .sort((a, b) => a.session_key - b.session_key);
+        const pick = rows.slice().reverse().find(d => d.headshot_url) || rows[rows.length - 1];
+        if (pick) cache[r.driver_number] = slim(pick);
+    }
+    drvCacheSave(year, cache);
+
+    const rank = (a, b) => a.position_current - b.position_current;
+    const driverRows = cd.slice().sort(rank).map(r => {
+        const d = cache[r.driver_number] || {};
+        return {
+            pos: String(r.position_current), pts: r.points_current, num: r.driver_number,
+            code: d.code || "#" + r.driver_number, given: d.given || "Driver", family: d.family || "#" + r.driver_number,
+            team: d.team || "", teamId: teamIdOf(d.team), wiki: "", head: d.head || "",
+            wn: d.given && d.family ? `${d.given} ${d.family}`.replace(/ /g, "_") : "",
+            prevPos: r.position_start == null ? null : r.position_start, prevPts: r.points_start == null ? 0 : r.points_start
+        };
+    });
+    const teamRows = ct.slice().sort(rank).map(r => ({
+        pos: String(r.position_current), pts: r.points_current, name: r.team_name, teamId: teamIdOf(r.team_name),
+        sub: driverRows.filter(d => d.team === r.team_name).map(d => d.code).join(", "), wiki: "",
+        prevPos: r.position_start == null ? null : r.position_start, prevPts: r.points_start == null ? 0 : r.points_start
+    }));
+    return { drivers: { season: year, round, rows: driverRows }, teams: { season: year, round, rows: teamRows } };
+}
+
+async function fetchStandingsJolpica() {
+    const [dRes, tRes] = await Promise.all([fetch(API_DRIVERS), fetch(API_TEAMS)]);
+    if (!dRes.ok || !tRes.ok) throw new Error("Jolpica HTTP " + (dRes.ok ? tRes.status : dRes.status));
+    const [dData, tData] = await Promise.all([dRes.json(), tRes.json()]);
+    const dList = dData.MRData.StandingsTable.StandingsLists[0];
+    const tList = tData.MRData.StandingsTable.StandingsLists[0];
+    const [dPrev, tPrev] = await Promise.all([
+        dList ? loadPrev(dList.round, 'driverStandings', 'DriverStandings', r => r.Driver.driverId) : null,
+        tList ? loadPrev(tList.round, 'constructorStandings', 'ConstructorStandings', r => r.Constructor.constructorId) : null
+    ]);
+    const prevOf = (prev, id) => !prev ? { prevPos: null, prevPts: null } : { prevPos: (prev[id] || {}).pos == null ? null : prev[id].pos, prevPts: (prev[id] || { pts: 0 }).pts };
+    return {
+        drivers: dList ? {
+            season: dList.season, round: dList.round,
+            rows: dList.DriverStandings.map(r => {
+                const team = (r.Constructors && r.Constructors[r.Constructors.length - 1]) || {};
+                return Object.assign({
+                    pos: r.position || r.positionText || "-", pts: r.points, num: r.Driver.permanentNumber,
+                    code: r.Driver.code || r.Driver.familyName.slice(0, 3), given: r.Driver.givenName, family: r.Driver.familyName,
+                    team: team.name, teamId: team.constructorId, wiki: r.Driver.url, head: ""
+                }, prevOf(dPrev, r.Driver.driverId));
+            })
+        } : { rows: [] },
+        teams: tList ? {
+            season: tList.season, round: tList.round,
+            rows: tList.ConstructorStandings.map(r => Object.assign({
+                pos: r.position || r.positionText || "-", pts: r.points, name: r.Constructor.name, teamId: r.Constructor.constructorId,
+                sub: `${r.wins} ${r.wins === '1' ? 'win' : 'wins'}`, wiki: r.Constructor.url
+            }, prevOf(tPrev, r.Constructor.constructorId)))
+        } : { rows: [] }
+    };
+}
+
 async function loadStandings() {
     try {
-        const [dRes, tRes] = await Promise.all([fetch(API_DRIVERS), fetch(API_TEAMS)]);
-        const [dData, tData] = await Promise.all([dRes.json(), tRes.json()]);
-        const dList = dData.MRData.StandingsTable.StandingsLists[0];
-        const tList = tData.MRData.StandingsTable.StandingsLists[0];
-        const [dPrev, tPrev] = await Promise.all([
-            dList ? loadPrev(dList.round, 'driverStandings', 'DriverStandings', r => r.Driver.driverId) : null,
-            tList ? loadPrev(tList.round, 'constructorStandings', 'ConstructorStandings', r => r.Constructor.constructorId) : null
-        ]);
-        standings.drivers = dList ? { season: dList.season, round: dList.round, rows: dList.DriverStandings, prev: dPrev } : { rows: [] };
-        standings.teams = tList ? { season: tList.season, round: tList.round, rows: tList.ConstructorStandings, prev: tPrev } : { rows: [] };
+        let res;
+        try {
+            res = await fetchStandingsOpenF1();
+        } catch (e1) {
+            console.warn("OpenF1 standings unavailable", e1);
+            try {
+                res = await fetchStandingsJolpica();
+            } catch (e2) {
+                throw new Error(`${e1.message}; ${e2.message}`);
+            }
+        }
+        standings.drivers = res.drivers;
+        standings.teams = res.teams;
         standings.error = false;
     } catch (e) {
         console.warn("Standings unavailable", e);
-        standings.error = true;   // keep last known data, if any
+        standings.error = (e && e.message) || true;   // keep last known data, if any
+        setTimeout(loadStandings, 30000);
     }
     if (currentView !== 'race') renderStandings();
 }
@@ -301,11 +492,10 @@ async function loadPrev(round, endpoint, listKey, idOf) {
 }
 
 // Points gained and places moved in the most recent round, as HTML for the right-hand column.
-function deltaHtml(prev, id, pos, pts) {
-    if (!prev) return "";
-    const p = prev[id] || { pos: null, pts: 0 };
-    const gain = Number(pts) - p.pts;
-    const move = p.pos == null ? 0 : p.pos - Number(pos);
+function deltaHtml(r) {
+    if (r.prevPts == null) return "";
+    const gain = Number(r.pts) - r.prevPts;
+    const move = r.prevPos == null ? 0 : r.prevPos - Number(r.pos);
     const gainTxt = gain > 0 ? `<span class="gain">+${gain}</span>` : `<span class="gain zero">+0</span>`;
     const mvTxt = move > 0 ? `<span class="mv up">&#9650;${move}</span>`
         : move < 0 ? `<span class="mv down">&#9660;${-move}</span>`
@@ -347,7 +537,7 @@ function renderStandings() {
         UI.stSub.textContent = "";
         UI.stList.style.gridTemplateColumns = "1fr";
         UI.stList.style.gridTemplateRows = "auto";
-        UI.stList.innerHTML = `<div class="message">${standings.error ? "Connection Lost" : "Loading standings..."}</div>`;
+        UI.stList.innerHTML = `<div class="message">${standings.error ? "Connection Lost" + (typeof standings.error === 'string' ? " (" + esc(standings.error) + ")" : "") : "Loading standings..."}</div>`;
         return;
     }
     if (!data.rows.length) {
@@ -361,25 +551,22 @@ function renderStandings() {
     UI.stSub.textContent = `${data.season} season | After round ${data.round}` + (standings.error ? " | offline" : "");
 
     UI.stList.innerHTML = data.rows.map(r => {
-        const pos = r.position || r.positionText || "-";
-        const pts = esc(r.points);
-        const wins = esc(r.wins);
+        const pos = r.pos;
+        const pts = esc(r.pts);
         if (isDrivers) {
-            const team = (r.Constructors && r.Constructors[r.Constructors.length - 1]) || {};
-            const init = esc((r.Driver.code || r.Driver.familyName.slice(0, 3)).toUpperCase());
-            return `<div class="row ${pos === '1' ? 'p1' : ''}" style="--tc:${teamColor(team.constructorId)}">
+            const init = esc(String(r.code).toUpperCase());
+            return `<div class="row ${pos === '1' ? 'p1' : ''}" style="--tc:${teamColor(r.teamId)}">
                 <div class="pos">${esc(pos)}</div>
-                <div class="pic" data-photo="resources/drivers/${esc(r.Driver.permanentNumber)}.png" data-wiki="${esc(r.Driver.url)}">${init}</div>
-                <div class="who"><span class="nm">${esc(r.Driver.familyName)}</span><span class="tm">${esc(r.Driver.givenName)} | ${esc(team.name)}</span></div>
-                <div class="pts"><div>${pts}<small>PTS</small></div>${deltaHtml(data.prev, r.Driver.driverId, pos, r.points)}</div>
+                <div class="pic" data-photo="resources/drivers/${esc(r.num)}.png" data-wiki="${esc(r.wiki)}" data-head="${esc(r.head)}" data-wn="${esc(r.wn)}">${init}</div>
+                <div class="who"><span class="nm">${esc(r.family)}</span><span class="tm">${esc(r.given)} | ${esc(r.team)}</span></div>
+                <div class="pts"><div>${pts}<small>PTS</small></div>${deltaHtml(r)}</div>
             </div>`;
         }
-        const c = r.Constructor;
-        return `<div class="row ${pos === '1' ? 'p1' : ''}" style="--tc:${teamColor(c.constructorId)}">
+        return `<div class="row ${pos === '1' ? 'p1' : ''}" style="--tc:${teamColor(r.teamId)}">
             <div class="pos">${esc(pos)}</div>
-            <div class="pic logo" style="--tb:${teamBadge(c.constructorId)}" data-logo="resources/teams/${esc(c.constructorId)}.svg" data-wiki="${esc(c.url)}">${esc(c.name.slice(0, 3).toUpperCase())}</div>
-            <div class="who"><span class="nm">${esc(c.name)}</span><span class="tm">${wins} ${wins === '1' ? 'win' : 'wins'}</span></div>
-            <div class="pts"><div>${pts}<small>PTS</small></div>${deltaHtml(data.prev, c.constructorId, pos, r.points)}</div>
+            <div class="pic logo" style="--tb:${teamBadge(r.teamId)}" data-logo="resources/teams/${esc(r.teamId)}.svg" data-wiki="${esc(r.wiki)}">${esc(r.name.slice(0, 3).toUpperCase())}</div>
+            <div class="who"><span class="nm">${esc(r.name)}</span><span class="tm">${esc(r.sub)}</span></div>
+            <div class="pts"><div>${pts}<small>PTS</small></div>${deltaHtml(r)}</div>
         </div>`;
     }).join("");
 
@@ -437,7 +624,7 @@ async function fetchPic(title) {
 }
 
 function loadPictures() {
-    UI.stList.querySelectorAll('.pic[data-wiki]').forEach(async el => {
+    UI.stList.querySelectorAll('.pic').forEach(async el => {
         const bundled = el.dataset.logo || el.dataset.photo;
         if (bundled) {
             // Bundled team logo / driver portrait; fall back to the Wikipedia image if the file is missing.
@@ -453,9 +640,12 @@ function loadPictures() {
 }
 
 async function loadWikiPic(el, mono) {
+    // Wikipedia thumbnail when a link is known (Jolpica data), otherwise the OpenF1 headshot (drivers only).
     const title = wikiTitle(el.dataset.wiki);
-    if (!title) return;
-    const src = await fetchPic(title);
+    let src = title ? await fetchPic(title) : null;
+    if (!src && !mono) src = el.dataset.head || null;
+    // No headshot either (OpenF1 has none for some drivers): try Wikipedia by name.
+    if (!src && !mono && el.dataset.wn) src = await fetchPic(encodeURIComponent(el.dataset.wn));
     if (!src || !el.isConnected) return;
     const img = new Image();
     img.alt = "";

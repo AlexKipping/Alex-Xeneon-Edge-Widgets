@@ -49,6 +49,16 @@ header {
     position: relative; z-index: 10;
 }
 
+/* Update notice (shown when a newer GitHub release exists) */
+#update-notice {
+    margin-left: auto; min-width: 0; flex-shrink: 1;
+    padding: 2px 8px; border-radius: 10px;
+    font-size: 11px; line-height: 1.4; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+    color: #fff; background: rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+}
+
 #sport-tabs { display: flex; gap: clamp(10px, 2vw, 28px); min-width: 0; }
 .sport-tab {
     font-family: inherit; font-size: clamp(18px, 6vh, 34px);

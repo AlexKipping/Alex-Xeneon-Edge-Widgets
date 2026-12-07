@@ -12,6 +12,7 @@ const COUNTRY_NAMES = {
     BUL: 'Bulgaria', CZE: 'Czechia', AUT: 'Austria', ISL: 'Iceland', EST: 'Estonia',
     NZL: 'New Zealand', BRA: 'Brazil', MEX: 'Mexico', TUR: 'Turkiye', POR: 'Portugal',
     HUN: 'Hungary', SRI: 'Sri Lanka', PAK: 'Pakistan', MAC: 'Macau China',
+    ISR: 'Israel', UAE: 'United Arab Emirates', EGY: 'Egypt', KAZ: 'Kazakhstan', VEN: 'Venezuela',
 };
 const countryName = code => COUNTRY_NAMES[code] || code || '';
 // Flag images are bundled in resources/flags (Windows does not draw flag emoji)
@@ -22,6 +23,7 @@ const IOC_FLAG = {
     SWE: 'se', FIN: 'fi', NOR: 'no', POL: 'pl', SUI: 'ch', IRL: 'ie', BEL: 'be', ITA: 'it',
     UKR: 'ua', BUL: 'bg', CZE: 'cz', AUT: 'at', ISL: 'is', EST: 'ee', NZL: 'nz', BRA: 'br',
     MEX: 'mx', TUR: 'tr', POR: 'pt', HUN: 'hu', SRI: 'lk', PAK: 'pk', MAC: 'mo',
+    ISR: 'il', UAE: 'ae', EGY: 'eg', KAZ: 'kz', VEN: 've',
 };
 const flagImg = code => IOC_FLAG[code]
     ? '<img class="flag" src="resources/flags/' + IOC_FLAG[code] + '.png" alt="">' : '<span class="flag"></span>';  // keeps the names aligned
@@ -112,15 +114,94 @@ function gameParts(s) {
     return m ? [Number(m[1]), Number(m[2])] : null;
 }
 
-function normMatch(m, tournamentName) {
+// Link to the match on BWF. Uses a URL from the API when there is one, otherwise the
+// tournament's results page for the match day (needs the numeric BWF tournament id).
+const BWF = 'https://bwfworldtour.bwfbadminton.com/';
+// BWF head-to-head page: ?t1p1=<id>&t1p2=<id>&t2p1=<id>&t2p2=<id> (p2 only for doubles)
+const playerId = p => [p.player_id, p.id, p.bwf_id, p.playerId, p.member_id].find(v => /^\d+$/.test(String(v == null ? '' : v)));
+function h2hUrl(m) {
+    const q = new URLSearchParams();
+    for (const team of [1, 2]) {
+        (m['player_' + team + '_players'] || []).slice(0, 2).forEach((p, i) => {
+            const id = playerId(p);
+            if (id !== undefined) q.set('t' + team + 'p' + (i + 1), id);
+        });
+    }
+    return q.has('t1p1') && q.has('t2p1') ? 'https://bwfbadminton.com/players/head-to-head/?' + q : null;
+}
+
+const tournamentUrl = t => (t && /^https?:\/\//.test(t.url || '')) ? t.url : BWF + 'calendar/';
+
+// iCUE's embedded browser cannot open links, so a click copies the link instead.
+// Same method as Toolbox Pro: the synchronous execCommand first, the async clipboard API as backup.
+function copyLink(url, what) {
+    const done = ok => toast(ok ? what + ' link copied' : 'Copy failed');
+    let ok = false;
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.cssText = 'position:fixed;left:-100px;top:0;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+    } catch (e) { /* ignore */ }
+    if (ok) { done(true); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        let settled = false;
+        const finish = r => { if (!settled) { settled = true; done(r); } };
+        setTimeout(() => finish(false), 1500);
+        navigator.clipboard.writeText(url).then(() => finish(true), () => finish(false));
+    } else {
+        done(false);
+    }
+}
+
+let toastTimer = null;
+function toast(msg) {
+    let el = document.getElementById('bt-toast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'bt-toast';
+        document.getElementById('sport-badminton').appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function matchUrl(m, t) {
+    const h2h = h2hUrl(m);
+    if (h2h) return h2h;
+    const direct = [m.match_url, m.url, m.link, t && t.tournament_url, t && t.url].find(u => /^https?:\/\//.test(u || ''));
+    if (direct) return direct;
+    const id = t && [t.tournament_id, t.id, t.bwf_id].find(v => /^\d+$/.test(String(v == null ? '' : v)));
+    if (!id) return BWF + 'calendar/';
+    const slug = String(t.tournament_name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const day = String(m.match_time || '').slice(0, 10);
+    return BWF + 'tournament/' + id + '/' + slug + '/results' + (day ? '/' + day : '');
+}
+
+function normMatch(m, t) {
+    const tournamentName = t && t.tournament_name;
     const status = m.match_status === 'Finished' ? 'finished'
         : m.match_status === 'In Progress' ? 'live' : 'upcoming';
     const games = [m.game_1_score, m.game_2_score, m.game_3_score].map(gameParts).filter(Boolean);
     const side = n => {
         const players = m['player_' + n + '_players'] || [];
-        const nats = players.map(p => p.country_code).filter(Boolean);
+        // One entry per player, so a mixed-nationality pair keeps both countries (duplicates removed)
+        const nats = [...new Set(players.map(p => p.country_code).filter(Boolean))];
         if (nats.length === 0 && m['player_' + n + '_country']) nats.push(m['player_' + n + '_country']);
-        const country = m['player_' + n + '_nationality'] || (players.find(p => p.nationality) || {}).nationality || countryName(nats[0]);
+        // One name per country code: the API's nationality when any player of that country has it
+        const names = nats.map(c => {
+            const withName = players.find(p => p.country_code === c && p.nationality);
+            return withName ? withName.nationality : countryName(c);
+        }).filter(Boolean);
+        const own = m['player_' + n + '_nationality'];
+        const country = names.length > 1 ? names.join(' / ')
+            : own || names[0] || countryName(nats[0]);
         return { name: m['player_' + n + '_name'] || '?', nats, country, seed: m['player_' + n + '_seed'] };
     };
     return {
@@ -130,7 +211,7 @@ function normMatch(m, tournamentName) {
         court: m.court_name || '',
         time: m.match_time || '',
         status,
-        winner: m.winner || 0,
+        url: matchUrl(m, t),        winner: m.winner || 0,
         retired: m.score_status === 'Retired',
         games,
         sides: [side(1), side(2)],
@@ -160,6 +241,11 @@ function start() {
     document.querySelectorAll('#bt-controls .tab').forEach(t => t.addEventListener('click', () => {
         setView(t.dataset.view);
     }));
+
+    document.querySelector('#sport-badminton main').addEventListener('click', e => {
+        const el = e.target.closest('[data-url]');   // innermost wins: tournament link before the match tile
+        if (el) copyLink(el.dataset.url, el.dataset.what || 'BWF');
+    });
 
     document.getElementById('bt-refresh-btn').addEventListener('click', () => {
         loadAll(true);
@@ -202,6 +288,26 @@ function startTimer() {
     scheduleNext();
 }
 
+// ── Filters ───────────────────────────────────────────────────────────────────
+const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+// Comma separated names from the settings; empty list = no player filter
+function playerTerms() {
+    return String(prop('badmintonPlayers', '')).split(',').map(fold).filter(Boolean);
+}
+
+// A side belongs to the country only by its own player codes, or by its country name when it has no codes
+function sideInCountry(s, nat) {
+    return s.nats.length ? s.nats.includes(nat) : fold(s.country) === fold(countryName(nat));
+}
+
+function matchesFilters(m, nat) {
+    if (nat !== 'ALL' && !m.sides.some(s => sideInCountry(s, nat))) return false;
+    const terms = playerTerms();
+    if (terms.length === 0) return true;
+    return m.sides.some(s => { const n = fold(s.name); return terms.some(t => n.includes(t)); });
+}
+
 const matchStart = m => new Date(m.time.replace(' ', 'T'));
 
 // Schedules the next automatic load. Normally every refreshMs. With "Refresh optimise" on and a
@@ -216,7 +322,7 @@ function scheduleNext() {
         fresh = true;   // wake-ups are timed on purpose, so bypass the cache
         const now = Date.now();
         const open = matches
-            .filter(m => m.status !== 'finished' && m.sides.some(s => s.nats.includes(nat)))
+            .filter(m => m.status !== 'finished' && matchesFilters(m, nat))
             .map(m => ({ m, t: matchStart(m).getTime() }))
             .filter(x => !isNaN(x.t));
         const active = open.some(x => x.m.status === 'live' || x.t <= now);
@@ -270,7 +376,7 @@ async function loadAll(force, fresh) {
         const maxAge = j => j.t.date_start > todayStr ? Math.max(refreshMs(), 12 * 3600000) : refreshMs();
         const results = await Promise.allSettled(
             jobs.map(j => getMatches(j.t.tournament_code, j.start, j.end, maxAge(j), force || fresh)
-                .then(list => list.map(m => normMatch(m, j.t.tournament_name))))
+                .then(list => list.map(m => normMatch(m, j.t))))
         );
         const ok = results.filter(r => r.status === 'fulfilled');
         if (jobs.length > 0 && ok.length === 0) throw results[0].reason;
@@ -295,9 +401,10 @@ function render() {
     const today = new Date();
     const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
     const todayStr = ymd(today), tomorrowStr = ymd(tomorrow);
-    const filterName = nat === 'ALL' ? 'All' : countryName(nat);
+    const terms = playerTerms();
+    const filterName = (nat === 'ALL' ? 'All' : countryName(nat)) + (terms.length ? ' (players)' : '');
 
-    const mine = matches.filter(m => nat === 'ALL' || m.sides.some(s => s.nats.includes(nat)));
+    const mine = matches.filter(m => matchesFilters(m, nat));
     const byTime = (a, b) => a.time.localeCompare(b.time);
     const onDay = d => m => m.time.slice(0, 10) === d;
 
@@ -352,7 +459,7 @@ function renderTournaments() {
         const ongoing = t.date_start <= today;
         const category = String(t.tournament_category || '').replace(/^HSBC BWF World Tour\s*/i, '');
         const prize = t.prize_money ? ' \u00B7 Prize money $' + t.prize_money : '';
-        return '<div class="row' + (ongoing ? ' active' : '') + '">' +
+        return '<div class="row link' + (ongoing ? ' active' : '') + '" data-url="' + esc(tournamentUrl(t)) + '" data-what="Tournament" title="Click to copy tournament link">' +
             '<div class="meta">' +
             '<span class="time">' + esc(fmtDate(t.date_start) + ' - ' + fmtDate(t.date_end)) + '</span>' +
             '<span class="event" title="' + esc(t.tournament_category) + '">' + esc((ongoing ? 'Ongoing \u00B7 ' : '') + category) + '</span>' +
@@ -371,7 +478,7 @@ function rowHTML(m, activeNat) {
     const start = new Date(m.time.replace(' ', 'T'));
     const active = !finished && !isNaN(start) && start <= new Date();
     const state = finished ? ' done' : active ? ' active' : ' upcoming';
-    return '<div class="row' + state + '">' +
+    return '<div class="row link' + state + '" data-url="' + esc(m.url) + '" title="Click to copy BWF link">' +
         '<div class="meta">' +
         '<span class="time">' + esc(finished ? 'Done ' + fmtClock(m.time) : fmtTime(m.time)) + '</span>' +
         '<span class="event" title="' + esc(event) + '">' + esc(event) + '</span>' +
@@ -389,7 +496,7 @@ function sideHTML(m, i, activeNat) {
         scores = m.games.map(g => '<span class="set' + (won ? ' won' : '') + '">' + g[i] + '</span>').join('');
     }
     return '<div class="side">' +
-        '<span class="cc' + (won ? ' win' : '') + '">' + flagImg(side.nats[0]) + '<span class="cctext">' + esc(side.country) + '</span></span>' +
+        '<span class="cc' + (won ? ' win' : '') + '">' + (side.nats.length ? side.nats.map(flagImg).join('') : flagImg()) + '<span class="cctext" title="' + esc(side.country) + '">' + esc(side.country) + '</span></span>' +
         (side.seed ? '<span class="seed">[' + esc(side.seed) + ']</span>' : '') +
         '<span class="name' + (won ? ' win' : '') + '" title="' + esc(side.name) + '">' + esc(side.name) + '</span>' +
         (scores ? '<span class="scores">' + scores + '</span>' : '') +

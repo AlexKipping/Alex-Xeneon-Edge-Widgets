@@ -30,6 +30,18 @@
     padding: 0.55rem 0.9rem;
 }
 
+#sport-badminton .row.link { cursor: pointer;
+}
+
+#sport-badminton #bt-toast {
+    position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%);
+    background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 0.4rem 0.9rem; font-size: 0.85rem; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+
+#sport-badminton #bt-toast.show { opacity: 1;
+}
+
 #sport-badminton .meta { display: flex; align-items: baseline; gap: 0.8rem; min-width: 0;
 }
 

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="styles/main.css" />
     <link rel="stylesheet" href="styles/f1.css" />
     <link rel="stylesheet" href="styles/badminton.css" />
+    <link rel="stylesheet" href="styles/handball.css" />
 
     <!-- ===== iCUE settings panel =====
          To add a sport: add an "enable<Sport>" switch and its own settings here, add the group below,
@@ -17,14 +18,14 @@
     <meta name="x-icue-property" content="startSport"
           data-label="tr('Start sport')" data-type="tab-buttons"
           data-default="'f1'"
-          data-values="[{'key':'f1','value':'F1'},{'key':'badminton','value':'Badminton'}]" />
+          data-values="[{'key':'f1','value':'F1'},{'key':'badminton','value':'Badminton'},{'key':'handball','value':'Handball'}]" />
 
     <meta name="x-icue-property" content="autoSwitch"
           data-label="tr('Switch sport after inactivity')" data-type="switch" data-default="true" />
 
     <meta name="x-icue-property" content="idleSeconds"
           data-label="tr('Inactivity time')" data-type="slider"
-          data-default="30" data-min="10" data-max="300" data-step="5" data-unit-label="'s'" />
+          data-default="120" data-min="10" data-max="300" data-step="5" data-unit-label="'s'" />
 
     <meta name="x-icue-property" content="textColor"
           data-label="tr('Text color')" data-type="color" data-default="'#FFFFFF'" />
@@ -35,6 +36,9 @@
 
     <meta name="x-icue-property" content="enableBadminton"
           data-label="tr('Show Badminton')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="enableHandball"
+          data-label="tr('Show Handball')" data-type="switch" data-default="true" />
 
     <!-- F1 -->
     <meta name="x-icue-property" content="f1StartView"
@@ -60,7 +64,10 @@
     <meta name="x-icue-property" content="badmintonNationality"
           data-label="tr('Badminton nationality')" data-type="combobox"
           data-default="'ALL'"
-          data-values="[{'key':'ALL','value':'All countries'},{'key':'AUS','value':'Australia'},{'key':'AUT','value':'Austria'},{'key':'BEL','value':'Belgium'},{'key':'BRA','value':'Brazil'},{'key':'BUL','value':'Bulgaria'},{'key':'CAN','value':'Canada'},{'key':'CHN','value':'China'},{'key':'TPE','value':'Chinese Taipei'},{'key':'CZE','value':'Czechia'},{'key':'DEN','value':'Denmark'},{'key':'ENG','value':'England'},{'key':'EST','value':'Estonia'},{'key':'FIN','value':'Finland'},{'key':'FRA','value':'France'},{'key':'GER','value':'Germany'},{'key':'HKG','value':'Hong Kong China'},{'key':'HUN','value':'Hungary'},{'key':'ISL','value':'Iceland'},{'key':'IND','value':'India'},{'key':'INA','value':'Indonesia'},{'key':'IRL','value':'Ireland'},{'key':'ITA','value':'Italy'},{'key':'JPN','value':'Japan'},{'key':'KOR','value':'Korea'},{'key':'MAC','value':'Macau China'},{'key':'MAS','value':'Malaysia'},{'key':'MEX','value':'Mexico'},{'key':'NED','value':'Netherlands'},{'key':'NZL','value':'New Zealand'},{'key':'NOR','value':'Norway'},{'key':'PAK','value':'Pakistan'},{'key':'PHI','value':'Philippines'},{'key':'POL','value':'Poland'},{'key':'POR','value':'Portugal'},{'key':'SCO','value':'Scotland'},{'key':'SGP','value':'Singapore'},{'key':'ESP','value':'Spain'},{'key':'SRI','value':'Sri Lanka'},{'key':'SWE','value':'Sweden'},{'key':'SUI','value':'Switzerland'},{'key':'THA','value':'Thailand'},{'key':'TUR','value':'Turkiye'},{'key':'USA','value':'USA'},{'key':'UKR','value':'Ukraine'},{'key':'VIE','value':'Vietnam'},{'key':'WAL','value':'Wales'}]" />
+          data-values="[{'key':'ALL','value':'All countries'},{'key':'AUS','value':'Australia'},{'key':'AUT','value':'Austria'},{'key':'BEL','value':'Belgium'},{'key':'BRA','value':'Brazil'},{'key':'BUL','value':'Bulgaria'},{'key':'CAN','value':'Canada'},{'key':'CHN','value':'China'},{'key':'TPE','value':'Chinese Taipei'},{'key':'CZE','value':'Czechia'},{'key':'DEN','value':'Denmark'},{'key':'EGY','value':'Egypt'},{'key':'ENG','value':'England'},{'key':'EST','value':'Estonia'},{'key':'FIN','value':'Finland'},{'key':'FRA','value':'France'},{'key':'GER','value':'Germany'},{'key':'HKG','value':'Hong Kong China'},{'key':'HUN','value':'Hungary'},{'key':'ISL','value':'Iceland'},{'key':'IND','value':'India'},{'key':'INA','value':'Indonesia'},{'key':'IRL','value':'Ireland'},{'key':'ISR','value':'Israel'},{'key':'ITA','value':'Italy'},{'key':'JPN','value':'Japan'},{'key':'KAZ','value':'Kazakhstan'},{'key':'KOR','value':'Korea'},{'key':'MAC','value':'Macau China'},{'key':'MAS','value':'Malaysia'},{'key':'MEX','value':'Mexico'},{'key':'NED','value':'Netherlands'},{'key':'NZL','value':'New Zealand'},{'key':'NOR','value':'Norway'},{'key':'PAK','value':'Pakistan'},{'key':'PHI','value':'Philippines'},{'key':'POL','value':'Poland'},{'key':'POR','value':'Portugal'},{'key':'SCO','value':'Scotland'},{'key':'SGP','value':'Singapore'},{'key':'ESP','value':'Spain'},{'key':'SRI','value':'Sri Lanka'},{'key':'SWE','value':'Sweden'},{'key':'SUI','value':'Switzerland'},{'key':'THA','value':'Thailand'},{'key':'TUR','value':'Turkiye'},{'key':'USA','value':'USA'},{'key':'UKR','value':'Ukraine'},{'key':'UAE','value':'United Arab Emirates'},{'key':'VEN','value':'Venezuela'},{'key':'VIE','value':'Vietnam'},{'key':'WAL','value':'Wales'}]" />
+
+    <meta name="x-icue-property" content="badmintonPlayers"
+          data-label="tr('Badminton players (comma separated, optional)')" data-type="textfield" data-default="''" />
 
     <meta name="x-icue-property" content="badmintonRefreshMinutes"
           data-label="tr('Badminton refresh every (min)')" data-type="slider"
@@ -72,12 +79,41 @@
     <meta name="x-icue-property" content="badmintonAccentColor"
           data-label="tr('Badminton accent color')" data-type="color" data-default="'#4f8ef7'" />
 
+    <!-- Handball -->
+    <meta name="x-icue-property" content="handballApiKey"
+          data-label="tr('Handball API-Sports key')" data-type="textfield" data-default="''" />
+
+    <meta name="x-icue-property" content="handballStartView"
+          data-label="tr('Handball start view')" data-type="tab-buttons"
+          data-default="'matches'"
+          data-values="[{'key':'matches','value':'Matches'},{'key':'tournaments','value':'Tournaments'}]" />
+
+    <meta name="x-icue-property" content="handballCountry"
+          data-label="tr('Handball country')" data-type="combobox"
+          data-default="''"
+          data-values="[{'key':'','value':'All countries'},{'key':'Afghanistan','value':'Afghanistan'},{'key':'Albania','value':'Albania'},{'key':'Algeria','value':'Algeria'},{'key':'Andorra','value':'Andorra'},{'key':'Angola','value':'Angola'},{'key':'Argentina','value':'Argentina'},{'key':'Armenia','value':'Armenia'},{'key':'Australia','value':'Australia'},{'key':'Austria','value':'Austria'},{'key':'Azerbaijan','value':'Azerbaijan'},{'key':'Bahamas','value':'Bahamas'},{'key':'Bahrain','value':'Bahrain'},{'key':'Bangladesh','value':'Bangladesh'},{'key':'Belarus','value':'Belarus'},{'key':'Belgium','value':'Belgium'},{'key':'Benin','value':'Benin'},{'key':'Bhutan','value':'Bhutan'},{'key':'Bolivia','value':'Bolivia'},{'key':'Bosnia And Herzegovina','value':'Bosnia And Herzegovina'},{'key':'Brazil','value':'Brazil'},{'key':'Brunei','value':'Brunei'},{'key':'Bulgaria','value':'Bulgaria'},{'key':'Burkina Faso','value':'Burkina Faso'},{'key':'Cambodia','value':'Cambodia'},{'key':'Cameroon','value':'Cameroon'},{'key':'Canada','value':'Canada'},{'key':'Cape Verde','value':'Cape Verde'},{'key':'Chile','value':'Chile'},{'key':'China','value':'China'},{'key':'Colombia','value':'Colombia'},{'key':'Congo','value':'Congo'},{'key':'Costa Rica','value':'Costa Rica'},{'key':'Croatia','value':'Croatia'},{'key':'Cuba','value':'Cuba'},{'key':'Cyprus','value':'Cyprus'},{'key':'Czechia','value':'Czechia'},{'key':'Denmark','value':'Denmark'},{'key':'Dominican Republic','value':'Dominican Republic'},{'key':'Dr Congo','value':'Dr Congo'},{'key':'East Timor','value':'East Timor'},{'key':'Ecuador','value':'Ecuador'},{'key':'Egypt','value':'Egypt'},{'key':'El Salvador','value':'El Salvador'},{'key':'England','value':'England'},{'key':'Estonia','value':'Estonia'},{'key':'Ethiopia','value':'Ethiopia'},{'key':'Faroe Islands','value':'Faroe Islands'},{'key':'Finland','value':'Finland'},{'key':'France','value':'France'},{'key':'Gabon','value':'Gabon'},{'key':'Georgia','value':'Georgia'},{'key':'Germany','value':'Germany'},{'key':'Ghana','value':'Ghana'},{'key':'Gibraltar','value':'Gibraltar'},{'key':'Great Britain','value':'Great Britain'},{'key':'Greece','value':'Greece'},{'key':'Guatemala','value':'Guatemala'},{'key':'Guinea','value':'Guinea'},{'key':'Haiti','value':'Haiti'},{'key':'Honduras','value':'Honduras'},{'key':'Hong Kong','value':'Hong Kong'},{'key':'Hungary','value':'Hungary'},{'key':'Iceland','value':'Iceland'},{'key':'India','value':'India'},{'key':'Indonesia','value':'Indonesia'},{'key':'Iran','value':'Iran'},{'key':'Iraq','value':'Iraq'},{'key':'Ireland','value':'Ireland'},{'key':'Israel','value':'Israel'},{'key':'Italy','value':'Italy'},{'key':'Ivory Coast','value':'Ivory Coast'},{'key':'Jamaica','value':'Jamaica'},{'key':'Japan','value':'Japan'},{'key':'Jordan','value':'Jordan'},{'key':'Kazakhstan','value':'Kazakhstan'},{'key':'Kenya','value':'Kenya'},{'key':'Kosovo','value':'Kosovo'},{'key':'Kuwait','value':'Kuwait'},{'key':'Kyrgyzstan','value':'Kyrgyzstan'},{'key':'Laos','value':'Laos'},{'key':'Latvia','value':'Latvia'},{'key':'Lebanon','value':'Lebanon'},{'key':'Libya','value':'Libya'},{'key':'Liechtenstein','value':'Liechtenstein'},{'key':'Lithuania','value':'Lithuania'},{'key':'Luxembourg','value':'Luxembourg'},{'key':'Macao','value':'Macao'},{'key':'Madagascar','value':'Madagascar'},{'key':'Malaysia','value':'Malaysia'},{'key':'Maldives','value':'Maldives'},{'key':'Mali','value':'Mali'},{'key':'Malta','value':'Malta'},{'key':'Mauritania','value':'Mauritania'},{'key':'Mexico','value':'Mexico'},{'key':'Moldova','value':'Moldova'},{'key':'Monaco','value':'Monaco'},{'key':'Mongolia','value':'Mongolia'},{'key':'Montenegro','value':'Montenegro'},{'key':'Morocco','value':'Morocco'},{'key':'Mozambique','value':'Mozambique'},{'key':'Myanmar','value':'Myanmar'},{'key':'Namibia','value':'Namibia'},{'key':'Nepal','value':'Nepal'},{'key':'Netherlands','value':'Netherlands'},{'key':'New Zealand','value':'New Zealand'},{'key':'Nicaragua','value':'Nicaragua'},{'key':'Niger','value':'Niger'},{'key':'Nigeria','value':'Nigeria'},{'key':'North Korea','value':'North Korea'},{'key':'North Macedonia','value':'North Macedonia'},{'key':'Northern Ireland','value':'Northern Ireland'},{'key':'Norway','value':'Norway'},{'key':'Oman','value':'Oman'},{'key':'Pakistan','value':'Pakistan'},{'key':'Palestine','value':'Palestine'},{'key':'Panama','value':'Panama'},{'key':'Paraguay','value':'Paraguay'},{'key':'Peru','value':'Peru'},{'key':'Philippines','value':'Philippines'},{'key':'Poland','value':'Poland'},{'key':'Portugal','value':'Portugal'},{'key':'Puerto Rico','value':'Puerto Rico'},{'key':'Qatar','value':'Qatar'},{'key':'Romania','value':'Romania'},{'key':'Russia','value':'Russia'},{'key':'Rwanda','value':'Rwanda'},{'key':'San Marino','value':'San Marino'},{'key':'Saudi Arabia','value':'Saudi Arabia'},{'key':'Scotland','value':'Scotland'},{'key':'Senegal','value':'Senegal'},{'key':'Serbia','value':'Serbia'},{'key':'Singapore','value':'Singapore'},{'key':'Slovakia','value':'Slovakia'},{'key':'Slovenia','value':'Slovenia'},{'key':'South Africa','value':'South Africa'},{'key':'South Korea','value':'South Korea'},{'key':'Spain','value':'Spain'},{'key':'Sri Lanka','value':'Sri Lanka'},{'key':'Sudan','value':'Sudan'},{'key':'Suriname','value':'Suriname'},{'key':'Sweden','value':'Sweden'},{'key':'Switzerland','value':'Switzerland'},{'key':'Syria','value':'Syria'},{'key':'Taiwan','value':'Taiwan'},{'key':'Tajikistan','value':'Tajikistan'},{'key':'Thailand','value':'Thailand'},{'key':'Togo','value':'Togo'},{'key':'Tunisia','value':'Tunisia'},{'key':'Turkiye','value':'Turkiye'},{'key':'Turkmenistan','value':'Turkmenistan'},{'key':'USA','value':'USA'},{'key':'Uganda','value':'Uganda'},{'key':'Ukraine','value':'Ukraine'},{'key':'United Arab Emirates','value':'United Arab Emirates'},{'key':'Uruguay','value':'Uruguay'},{'key':'Uzbekistan','value':'Uzbekistan'},{'key':'Venezuela','value':'Venezuela'},{'key':'Vietnam','value':'Vietnam'},{'key':'Wales','value':'Wales'},{'key':'Yemen','value':'Yemen'},{'key':'Zambia','value':'Zambia'},{'key':'Zimbabwe','value':'Zimbabwe'}]" />
+
+    <meta name="x-icue-property" content="handballTeams"
+          data-label="tr('Handball teams (comma separated, optional)')" data-type="textfield" data-default="''" />
+
+    <meta name="x-icue-property" content="handballExclude"
+          data-label="tr('Handball excluded tournaments (comma separated, optional)')" data-type="textfield" data-default="''" />
+
+    <meta name="x-icue-property" content="handballRefreshMinutes"
+          data-label="tr('Handball refresh every (min)')" data-type="slider"
+          data-default="30" data-min="10" data-max="240" data-step="5" data-unit-label="'min'" />
+
+    <meta name="x-icue-property" content="handballAccentColor"
+          data-label="tr('Handball accent color')" data-type="color" data-default="'#ff7a1a'" />
+
     <script type="application/json" id="x-icue-groups">
     [
         { "title": "tr('General')", "properties": ["startSport", "autoSwitch", "idleSeconds", "textColor",
-            "enableF1", "enableBadminton",
+            "enableF1", "enableBadminton", "enableHandball",
             "f1StartView", "f1ShowPictures", "f1AccentColor",
-            "badmintonApiKey", "badmintonStartView", "badmintonNationality", "badmintonRefreshMinutes", "badmintonSmartRefresh", "badmintonAccentColor"] }
+            "badmintonApiKey", "badmintonStartView", "badmintonNationality", "badmintonPlayers", "badmintonRefreshMinutes", "badmintonSmartRefresh", "badmintonAccentColor",
+            "handballApiKey", "handballStartView", "handballCountry", "handballTeams", "handballExclude", "handballRefreshMinutes", "handballAccentColor"],
+          "info": "`Need an API key? Open the &lt;a href='https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/sports-tracker/' style='color: #ff7a1a;' &gt;setup page&lt;/a&gt;`" }
     ]
     </script>
 </head>
@@ -85,6 +121,7 @@
 
 <header>
     <nav id="sport-tabs" aria-label="Sport"></nav>
+    <div id="update-notice" hidden></div>
     <div id="sport-slot"></div>
 </header>
 
@@ -176,12 +213,50 @@
         </footer>
     </section>
 
+    <!-- ===== Handball ===== -->
+    <section class="sport" id="sport-handball">
+        <div class="sport-controls" id="hb-controls">
+            <nav class="tabs" aria-label="View">
+                <button class="tab active" data-view="matches">Matches</button>
+                <button class="tab" data-view="tournaments">Tournaments</button>
+            </nav>
+            <button id="hb-refresh-btn" class="icon-btn" title="Refresh"><span>&#8635;</span></button>
+        </div>
+
+        <main>
+            <div id="hb-upcoming-section" class="section">
+                <div class="section-label" id="hb-list-label">Active / Upcoming</div>
+                <div id="hb-upcoming-list" class="list">
+                    <div class="state-msg loading">
+                        <div class="spinner"></div>Loading matches...
+                    </div>
+                </div>
+            </div>
+
+            <div id="hb-tomorrow-section" class="section hidden">
+                <div class="section-label" id="hb-tomorrow-label">Tomorrow</div>
+                <div id="hb-tomorrow-list" class="list"></div>
+            </div>
+            <div id="hb-results-section" class="section hidden">
+                <div class="section-label" id="hb-results-label">Results</div>
+                <div id="hb-results-list" class="list"></div>
+            </div>
+        </main>
+
+        <footer>
+            <span id="hb-updated"></span>
+        </footer>
+    </section>
+
 </div>
 
 <script src="scripts/core.js"></script>
 <script src="scripts/sports/f1.js"></script>
 <script src="scripts/sports/badminton.js"></script>
+<script src="scripts/data/ehf-clubs.js"></script>
+<script src="scripts/sports/handball.js"></script>
 <script src="scripts/app.js"></script>
+<script src="scripts/update.js"></script>
 <script>
     icueEvents = {
         onICUEInitialized: Shell.start,

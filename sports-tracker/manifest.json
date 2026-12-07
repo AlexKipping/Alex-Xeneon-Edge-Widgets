@@ -1,4 +1,4 @@
-{
+﻿{
 	"author": "Alex",
 	"id": "com.alex.xe-sports-tracker",
 	"name": "XE Sports Tracker",
@@ -22,6 +22,18 @@
 		{
 			"type": "url",
 			"domain": "jolpi.ca"
+		},
+		{
+			"type": "url",
+			"domain": "openf1.org"
+		},
+		{
+			"type": "url",
+			"domain": "api.openf1.org"
+		},
+		{
+			"type": "url",
+			"domain": "formula1.com"
 		},
 		{
 			"type": "url",

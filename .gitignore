@@ -1,2 +1,3 @@
 *.icuewidget
 node_modules/
+BUILD-NOTES.md

@@ -7,7 +7,8 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 | [f1-tracker](f1-tracker/) | Countdown to the next F1 race and driver and constructor championship standings |
 | [badminton-tracker](badminton-tracker/) | BWF World Tour matches for today and tomorrow with results, seeds and a nationality filter, plus a list of ongoing and upcoming tournaments |
 | [spotify](spotify/) | XE Player for Spotify: playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes.
-| [sports-tracker](sports-tracker/) | XE Sports Tracker: the F1 tracker and Badminton tracker in one widget. Switch sport manually, or let it rotate to the next enabled sport after 30 seconds without touch input. Each sport can be turned on or off in the settings |
+| [toolbox-pro](toolbox-pro/) | Toolbox Pro: calculator with history, currency converter (live rates), unit converter, timer and stopwatch, world clock and European energy prices. Homepage, selectable tools, favourite currencies and units, and a surface tint and fade (transparency) setting |
+| [sports-tracker](sports-tracker/) | XE Sports Tracker: the F1, Badminton and Handball trackers in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
 
 ## Install
 
@@ -43,9 +44,19 @@ The widget is based on [Cxeify](https://github.com/AlexSch95/cxeify-widget) by A
 
 ## XE Sports Tracker
 
-Combines the F1 tracker and the Badminton tracker. A sport switcher sits at the left of the header and the active sport's own tabs at the right. After the inactivity time (default 30 s, adjustable 10 to 300 s) with no touch, click, scroll or key input, the widget moves to the next enabled sport and keeps rotating until someone interacts again. The rotation can be turned off, and it is skipped when only one sport is enabled. A disabled sport makes no network requests, so the Parse.bot API key is only used while Badminton is enabled.
+Combines the F1 tracker, the Badminton tracker and a Handball tracker. A sport switcher sits at the left of the header and the active sport's own tabs at the right. After the inactivity time (default 120 s, adjustable 10 to 300 s) with no touch, click, scroll or key input, the widget moves to the next enabled sport and keeps rotating until someone interacts again. The rotation can be turned off, and it is skipped when only one sport is enabled. A disabled sport makes no network requests, so the Parse.bot API key is only used while Badminton is enabled.
 
-All settings sit in one General group: start sport, rotation, text color, one Show switch per sport, then each sport's own settings with a sport prefix. Badminton nationality is a dropdown. See the Badminton tracker section above for the Parse.bot key.
+All settings sit in one General group: start sport, rotation, text color, one Show switch per sport, then each sport's own settings with a sport prefix. Badminton nationality is a dropdown. The [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/sports-tracker/) walks through creating the Parse.bot and API-Sports accounts and can test each key. See the Badminton tracker section above for the Parse.bot key and the Handball section below for the API-Sports key.
+
+### Handball
+
+Shows handball matches for today and tomorrow with final results, plus a list of the competitions that have games. It reads data from [API-Sports Handball](https://api-sports.io/documentation/handball/v1), which needs a free account. Paste your key into **Handball API-Sports key**.
+
+The free plan allows 100 requests per day. One request returns every game on a date, so a refresh costs one request for today, and tomorrow is only fetched again every 6 hours. The default refresh is every 30 minutes (adjustable from 10 to 240). Responses are cached, and automatic refreshing pauses when about 10 requests remain for the day. The refresh button can still use the rest. The footer shows the number of requests made today. There are no live scores, only the match status (green header while a match is on) and the final result.
+
+Team logos come first from a bundled snapshot of the club list on eurohandball.com (about 890 European clubs, matched by name, men or women, and country), then from API-Sports, then from a Wikipedia infobox crest, and finally an initials badge. The snapshot is `sports-tracker/scripts/data/ehf-clubs.js`. It is not an official EHF API and was taken on 2026-11-25, so clubs that joined later fall back to the other sources, and EHF could change its logo URLs.
+
+Optional filters: **Handball country** is a dropdown that shows every match with a team from that country (club or national team), and **Handball teams** (comma separated) matches team names (for example `Aalborg, Barcelona`). When both are set, a match must pass both. **Handball excluded tournaments** (comma separated) hides every game whose competition name contains one of the terms, in both the Matches and the Tournaments views, for example `1. Division`. Competition and team names are taken from the API as written, so spelling follows API-Sports. The free plan may limit which dates or seasons you can read, and any such message from the API is shown in the widget.
 
 ### Adding a sport
 

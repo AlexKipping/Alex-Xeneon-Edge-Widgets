@@ -12,9 +12,18 @@
   "Badminton Parse.bot API key": "Badminton Parse.bot API key",
   "Badminton start view": "Badminton start view",
   "Badminton nationality": "Badminton nationality",
+  "Badminton players (comma separated, optional)": "Badminton players (comma separated, optional)",
   "Badminton refresh every (min)": "Badminton refresh every (min)",
   "Badminton refresh optimise": "Badminton refresh optimise",
   "Badminton accent color": "Badminton accent color",
   "XE Sports Tracker": "XE Sports Tracker",
-  "General": "General"
+  "General": "General",
+  "Show Handball": "Show Handball",
+  "Handball API-Sports key": "Handball API-Sports key",
+  "Handball start view": "Handball start view",
+  "Handball country": "Handball country",
+  "Handball teams (comma separated, optional)": "Handball teams (comma separated, optional)",
+  "Handball refresh every (min)": "Handball refresh every (min)",
+  "Handball accent color": "Handball accent color",
+  "Handball excluded tournaments (comma separated, optional)": "Handball excluded tournaments (comma separated, optional)"
 }
