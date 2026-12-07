@@ -815,3 +815,19 @@ body {
 .preview-mode .queue-title { font-size: 4.2vmin; }
 .preview-mode .queue-artist { font-size: 2.8vmin; }
 .preview-mode #queue-empty { font-size: 4vmin; }
+
+/* Update notice (shown when a newer GitHub release exists) */
+#update-notice {
+  position: fixed;
+  top: 6px;
+  right: 8px;
+  z-index: 50;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+#update-notice[hidden] { display: none; }
