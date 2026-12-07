@@ -7,7 +7,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 | [f1-tracker](f1-tracker/) | Countdown to the next F1 race and driver and constructor championship standings |
 | [badminton-tracker](badminton-tracker/) | BWF World Tour matches for today and tomorrow with results, seeds and a nationality filter, plus a list of ongoing and upcoming tournaments |
 | [spotify](spotify/) | XE Player for Spotify: playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes.
-| [toolbox-pro](toolbox-pro/) | Toolbox Pro: calculator with history, currency converter (live rates), unit converter, timer and stopwatch, world clock and European energy prices. Homepage, selectable tools, favourite currencies and units, and a surface tint and fade (transparency) setting |
+| [toolbox-pro](toolbox-pro/) | XE Toolbox Pro: calculator with history, currency converter (live rates), unit converter, timer and stopwatch, world clock and European energy prices. Homepage, selectable tools, favourite currencies and units, and a surface tint and fade (transparency) setting |
 | [sports-tracker](sports-tracker/) | XE Sports Tracker: the F1, Badminton and Handball trackers in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
 
 ## Install
