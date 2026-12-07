@@ -3,7 +3,7 @@
 	"id": "com.alex.xe-weather-pro",
 	"name": "XE Weather Pro",
 	"description": "Clock and live weather with an animated scene behind the data: rain, snow, fog, clouds, lightning, sun, moon and stars follow the real conditions. Every telemetry value can be turned on or off.",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"preview_icon": "resources/icon.svg",
 	"min_app_version": "5.47",
 	"min_framework_version": "1.4.0",
@@ -30,6 +30,10 @@
 		{
 			"type": "url",
 			"domain": "geocoding-api.open-meteo.com"
+		},
+		{
+			"type": "url",
+			"domain": "github.com"
 		}
 	]
 }

@@ -41,6 +41,14 @@ body {
 #date { font-size: calc(var(--u) * 4); color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
 #clockBox.hide-sec #sec, #clockBox.hide-time #time, #clockBox.hide-date #date { display: none; }
 
+/* ---- update notice (shown when a newer GitHub release exists) ---- */
+#update-notice {
+    position: absolute; top: calc(var(--u) * 1.4); right: calc(var(--u) * 1.8); z-index: 5; max-width: 60%;
+    padding: calc(var(--u) * 0.4) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.6);
+    font-size: calc(var(--u) * 2.2); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    color: #fff; background: rgba(0, 0, 0, 0.55); pointer-events: none;
+}
+
 /* ---- current weather ---- */
 #nowBox { display: flex; align-items: center; gap: calc(var(--u) * 2.5); min-width: 0; }
 #icon { width: calc(var(--u) * 20); height: calc(var(--u) * 20); flex: none; filter: drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.35)); }
