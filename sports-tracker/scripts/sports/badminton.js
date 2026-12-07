@@ -594,6 +594,7 @@ Sports.register({
     label: 'Badminton',
     enabledProp: 'enableBadminton',
     accentProp: 'badmintonAccentColor',
+    mediaProp: 'badmintonBackgroundMedia',
     defaultAccent: '#4f8ef7',
     controls: document.getElementById('bt-controls'),
     start,

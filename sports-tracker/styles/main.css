@@ -16,6 +16,8 @@
     --radius: 0.7rem;
     --font-stack: "Bahnschrift", "Segoe UI", "Arial Narrow", Arial, sans-serif;
     --tab-font: clamp(11px, min(3.6vh, 2.2vw), 20px);
+    --background-color: #000000;   /* Custom Style: background colour */
+    --bg-transparency: 100%;       /* 100% = fully transparent (default), 0% = solid */
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,7 +31,7 @@ html {
 
 body {
     width: 100%; height: 100%;
-    background: transparent;
+    background: color-mix(in srgb, var(--background-color) calc(100% - var(--bg-transparency)), transparent);
     color: var(--text-main);
     font-family: var(--font-stack);
     font-size: 1rem;
@@ -39,6 +41,11 @@ body {
 }
 
 [hidden] { display: none !important; }
+
+/* Background image of the sport on screen (Appearance settings). Sits behind everything. */
+body { position: relative; }
+#widget-background { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+#media-background { width: 100%; height: 100%; position: relative; }
 
 /* --- Shared header: sport switcher on the left, the active sport's own controls on the right --- */
 header {

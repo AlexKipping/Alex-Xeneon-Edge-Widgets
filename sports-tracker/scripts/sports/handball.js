@@ -917,6 +917,7 @@ Sports.register({
     label: 'Handball',
     enabledProp: 'enableHandball',
     accentProp: 'handballAccentColor',
+    mediaProp: 'handballBackgroundMedia',
     defaultAccent: '#ff7a1a',
     controls: $('hb-controls'),
     start,

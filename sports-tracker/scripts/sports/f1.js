@@ -293,14 +293,55 @@ function setTrack(d) {
     fitTrack();
 }
 
+// Outlines come from GPS data with north up, so a north-south circuit is tall in a wide widget.
+// Orientation (degrees clockwise): CIRCUIT_ROTATION[circuitId] when set, otherwise the best fit,
+// which is 0 or 90 depending on which fills the widget better.
+const CIRCUIT_ROTATION = {
+    // Any angle in degrees clockwise, fitted to two printed 2026 calendar graphics.
+    // Circuits not listed here (older venues) use the automatic fit.
+    albert_park: 309, shanghai: 123, suzuka: 132, bahrain: 270,
+    jeddah: 273, miami: 0, villeneuve: 102, monaco: 66, catalunya: 60,
+    red_bull_ring: 339, silverstone: 261, spa: 264, hungaroring: 324, zandvoort: 21,
+    monza: 264, madring: 90, baku: 9, marina_bay: 0, americas: 351,
+    rodriguez: 318, interlagos: 270, vegas: 267, losail: 297, yas_marina: 66
+};
+
+function autoRotation(bw, bh, cw, ch) {
+    if (!(bw > 0 && bh > 0 && cw > 0 && ch > 0)) return 0;
+    const s0 = Math.min(cw / bw, ch / bh);     // as drawn
+    const s90 = Math.min(cw / bh, ch / bw);    // turned a quarter
+    return s90 > s0 * 1.1 ? 90 : 0;            // only turn when it is a clear gain
+}
+
+let trackCircuit = '';
+
 // Zoom the SVG to the outline's own bounding box so wide or tall circuits fill the available space.
 // Needs the SVG to be rendered, so it is skipped while the race view is hidden and re-run when it is shown.
 function fitTrack() {
     try {
         const bb = UI.path.getBBox();
         if (!bb.width && !bb.height) return;
-        const pad = Math.max(bb.width, bb.height) * 0.04;
-        UI.svg.setAttribute("viewBox", [bb.x - pad, bb.y - pad, bb.width + pad * 2, bb.height + pad * 2].join(" "));
+        const box = UI.svg.getBoundingClientRect();
+        const rot = CIRCUIT_ROTATION[trackCircuit] !== undefined
+            ? CIRCUIT_ROTATION[trackCircuit]
+            : autoRotation(bb.width, bb.height, box.width, box.height);
+        const cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
+        let w = bb.width, h = bb.height, mx = 0, my = 0;   // size and centre offset of the turned outline
+        if (rot % 180 === 90) { w = bb.height; h = bb.width; }
+        else if (rot % 180 !== 0) {
+            // Any other angle: extent of the outline's points after turning them about the centre
+            const pts = (UI.path.getAttribute("d").match(/-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?/g) || []).map(p => p.split(',').map(Number));
+            const a = rot * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
+            let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+            pts.forEach(([x, y]) => {
+                const dx = x - cx, dy = y - cy, rx = dx * co - dy * si, ry = dx * si + dy * co;
+                if (rx < x0) x0 = rx; if (rx > x1) x1 = rx; if (ry < y0) y0 = ry; if (ry > y1) y1 = ry;
+            });
+            if (pts.length) { w = x1 - x0; h = y1 - y0; mx = (x0 + x1) / 2; my = (y0 + y1) / 2; }
+        }
+        const pad = Math.max(w, h) * 0.04;
+        UI.path.setAttribute("transform", rot ? `rotate(${rot} ${cx} ${cy})` : "");
+        UI.svg.setAttribute("viewBox", [cx + mx - w / 2 - pad, cy + my - h / 2 - pad, w + pad * 2, h + pad * 2].join(" "));
     } catch (e) { /* not rendered yet */ }
 }
 
@@ -316,6 +357,7 @@ function setupRace(race) {
     UI.date.textContent = `${dateStr} ${timeStr}`;
     UI.round.textContent = `RD ${race.round}`;
     const circuitId = race.circuitId;
+    trackCircuit = circuitId;
     // A real outline saved earlier is used straight away; otherwise show the hand-drawn fallback
     // and swap in the real outline once loaded.
     let savedTrack = null;
@@ -704,6 +746,7 @@ Sports.register({
     label: 'F1',
     enabledProp: 'enableF1',
     accentProp: 'f1AccentColor',
+    mediaProp: 'f1BackgroundMedia',
     defaultAccent: '#e10600',
     controls: document.getElementById('f1-controls'),
     start,

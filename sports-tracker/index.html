@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="styles/f1.css" />
     <link rel="stylesheet" href="styles/badminton.css" />
     <link rel="stylesheet" href="styles/handball.css" />
+    <link rel="stylesheet" href="common/tools/media_viewer/MediaViewer.css" />
 
     <!-- ===== iCUE settings panel =====
          To add a sport: add an "enable<Sport>" switch and its own settings here, add the group below,
@@ -29,6 +30,49 @@
 
     <meta name="x-icue-property" content="skipEmptySports"
           data-label="tr('Skip sports without upcoming matches')" data-type="switch" data-default="false" />
+
+    <meta name="x-icue-property" content="backgroundColor"
+          data-label="tr('Background color')" data-type="color" data-default="'#000000'" />
+
+    <meta name="x-icue-property" content="transparency"
+          data-label="tr('Background transparency')" data-type="slider"
+          data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="f1BackgroundMedia"
+          data-label="tr('F1 background image')" data-type="media-selector"
+          data-filters="['*.png', '*.jpg', '*.jpeg', '*.gif', '*.bmp', '*.webm', '*.mp4']" />
+
+    <meta name="x-icue-property" content="f1ImageOpacity"
+          data-label="tr('F1 image opacity')" data-type="slider"
+          data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="f1ImageBrightness"
+          data-label="tr('F1 image brightness')" data-type="slider"
+          data-default="100" data-min="0" data-max="200" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="badmintonBackgroundMedia"
+          data-label="tr('Badminton background image')" data-type="media-selector"
+          data-filters="['*.png', '*.jpg', '*.jpeg', '*.gif', '*.bmp', '*.webm', '*.mp4']" />
+
+    <meta name="x-icue-property" content="badmintonImageOpacity"
+          data-label="tr('Badminton image opacity')" data-type="slider"
+          data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="badmintonImageBrightness"
+          data-label="tr('Badminton image brightness')" data-type="slider"
+          data-default="100" data-min="0" data-max="200" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="handballBackgroundMedia"
+          data-label="tr('Handball background image')" data-type="media-selector"
+          data-filters="['*.png', '*.jpg', '*.jpeg', '*.gif', '*.bmp', '*.webm', '*.mp4']" />
+
+    <meta name="x-icue-property" content="handballImageOpacity"
+          data-label="tr('Handball image opacity')" data-type="slider"
+          data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="handballImageBrightness"
+          data-label="tr('Handball image brightness')" data-type="slider"
+          data-default="100" data-min="0" data-max="200" data-step="1" data-unit-label="'%'" />
 
     <meta name="x-icue-property" content="textColor"
           data-label="tr('Text color')" data-type="color" data-default="'#FFFFFF'" />
@@ -117,12 +161,14 @@
             "badmintonApiKey", "badmintonStartView", "badmintonNationality", "badmintonPlayers", "badmintonRefreshMinutes", "badmintonSmartRefresh",
             "handballApiKey", "handballStartView", "handballCountry", "handballTeams", "handballExclude", "handballRefreshMinutes"],
           "info": "`Need an API key? Open the &lt;a href='https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/sports-tracker/' style='color: #ff7a1a;' &gt;setup page&lt;/a&gt;`" },
-        { "title": "tr('Custom Style')",
-          "properties": ["textColor", "f1AccentColor", "badmintonAccentColor", "handballAccentColor"] }
+        { "title": "tr('Appearance')",
+          "properties": ["backgroundColor", "transparency", "f1BackgroundMedia", "f1ImageOpacity", "f1ImageBrightness", "badmintonBackgroundMedia", "badmintonImageOpacity", "badmintonImageBrightness", "handballBackgroundMedia", "handballImageOpacity", "handballImageBrightness", "textColor", "f1AccentColor", "badmintonAccentColor", "handballAccentColor"] }
     ]
     </script>
 </head>
 <body>
+
+<div id="widget-background"><div id="media-background"></div></div>
 
 <header>
     <nav id="sport-tabs" aria-label="Sport"></nav>
@@ -255,6 +301,7 @@
 
 </div>
 
+<script src="common/tools/media_viewer/MediaViewer.js"></script>
 <script src="scripts/core.js"></script>
 <script src="scripts/sports/f1.js"></script>
 <script src="scripts/sports/badminton.js"></script>

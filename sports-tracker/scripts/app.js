@@ -29,6 +29,7 @@ const Shell = (function () {
             const r = document.documentElement.style;
             if (st.accent) { r.setProperty('--accent', st.accent); r.setProperty('--accent-dim', st.accentDim || st.accent); }
             if (st.text) { r.setProperty('--text-main', st.text); r.setProperty('--text', st.text); }
+            if (st.bg) { r.setProperty('--background-color', st.bg); r.setProperty('--bg-transparency', st.bgTransparency + '%'); }
         }
     } catch (e) { /* ignore */ }
     function saveStyle(patch) {
@@ -37,6 +38,25 @@ const Shell = (function () {
             localStorage.setItem(STYLE_KEY, JSON.stringify(Object.assign(st, patch)));
         } catch (e) { /* ignore */ }
     }
+
+    // Background image / video of the sport on screen (media-selector setting of that sport)
+    const mediaViewer = typeof MediaViewer !== 'undefined'
+        ? new MediaViewer({ container: document.getElementById('media-background'), onMediaError: e => console.warn('[media]', e && e.message) })
+        : null;
+    function applyMedia() {
+        if (!mediaViewer || !active || !active.mediaProp) return;
+        const op = Number(prop(active.mediaProp.replace('BackgroundMedia', 'ImageOpacity'), 100));
+        document.getElementById('media-background').style.opacity = (isNaN(op) ? 100 : Math.min(100, Math.max(0, op))) / 100;
+        const br = Number(prop(active.mediaProp.replace('BackgroundMedia', 'ImageBrightness'), 100));
+        document.getElementById('media-background').style.filter = 'brightness(' + (isNaN(br) ? 100 : Math.min(200, Math.max(0, br))) / 100 + ')';
+        const m = prop(active.mediaProp, undefined);
+        if (!m || typeof m !== 'object' || !m.pathToAsset) { mediaViewer.clear(); return; }
+        mediaViewer.loadMedia({
+            path: m.pathToAsset, baseWidth: m.baseWidth, baseHeight: m.baseHeight,
+            scale: m.scale, positionX: m.positionX, positionY: m.positionY, angle: m.angle
+        });
+    }
+    window.addEventListener('resize', applyMedia);
 
     function show(s) {
         if (active === s) return;
@@ -52,6 +72,7 @@ const Shell = (function () {
         slot.replaceChildren(s.controls);
         applyAccent();
         renderSwitcher();
+        applyMedia();
         if (s.onShow) s.onShow();
     }
 
@@ -108,7 +129,12 @@ const Shell = (function () {
         const text = prop('textColor', '#FFFFFF');
         root.setProperty('--text-main', text);
         root.setProperty('--text', text);
-        saveStyle({ text });
+        // Background: colour plus transparency (0 = solid, 100 = fully see-through, the default)
+        const bg = String(prop('backgroundColor', '#000000'));
+        const bgT = Math.min(100, Math.max(0, Number(prop('transparency', 100))));
+        root.setProperty('--background-color', bg);
+        root.setProperty('--bg-transparency', (isNaN(bgT) ? 100 : bgT) + '%');
+        saveStyle({ text, bg, bgTransparency: isNaN(bgT) ? 100 : bgT });
 
         enabledList = computeEnabled();
         enabledList.forEach(s => {
@@ -125,6 +151,7 @@ const Shell = (function () {
         if (!active || !enabledList.includes(active)) show(enabledList[0]);
         applyAccent();
         renderSwitcher();
+        applyMedia();
         restartIdle();
     }
 
