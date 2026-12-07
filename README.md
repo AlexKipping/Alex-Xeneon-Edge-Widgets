@@ -5,8 +5,8 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 | Widget | Description |
 | --- | --- |
 | [XE Player for Spotify](spotify/) | Playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes |
-| [XE Toolbox Pro](toolbox-pro/) | Calculator with history, currency converter (live rates), unit converter, timer and stopwatch, world clock and European energy prices. Homepage, selectable tools, favourite currencies and units, and a surface tint and fade (transparency) setting |
-| [XE Sports Tracker](sports-tracker/) | F1, Badminton and Handball in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
+| [XE Toolbox Pro](toolbox-pro/) | Calculator, currency and unit converters, timer and stopwatch, world clock and European energy prices |
+| [XE Sports Tracker](sports-tracker/) | Upcoming games, race dates and tournaments, plus results, for F1, Badminton and Handball in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
 
 ## Install
 
@@ -33,7 +33,7 @@ Needs no account or key. The currency converter uses live rates from er-api.com.
 
 ## XE Sports Tracker
 
-Combines F1, Badminton and Handball in one widget. Switch sport by touch, or let it rotate to the next enabled sport after a period without input. Each sport can be turned on or off in the settings. A disabled sport makes no network requests.
+Shows information about upcoming games and tournaments for F1, Badminton and Handball in one widget, with results once they are in. Switch sport by touch, or let it rotate to the next enabled sport after a period without input. Each sport can be turned on or off in the settings. A disabled sport makes no network requests.
 
 The [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/sports-tracker/) walks through creating the Parse.bot and API-Sports accounts and can test each key.
 
