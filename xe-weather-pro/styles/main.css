@@ -1,0 +1,125 @@
+:root {
+    --u: 7px;                      /* layout unit, set from the widget size by app.js */
+    --text: #ffffff;
+    --accent: #7cc0ff;
+    --text-sub: rgba(255, 255, 255, 0.68);
+    --font-stack: "Bahnschrift", "Segoe UI", "Arial Narrow", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body {
+    position: relative; background: #000; color: var(--text);
+    font-family: var(--font-stack); user-select: none; cursor: default;
+}
+
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#scrim {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.12) 55%, rgba(0, 0, 0, 0.22) 100%),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 45%);
+}
+
+#ui {
+    position: absolute; inset: 0; padding: calc(var(--u) * 3.4) calc(var(--u) * 4);
+    display: grid; gap: calc(var(--u) * 2.4);
+    text-shadow: 0 calc(var(--u) * 0.2) calc(var(--u) * 1.2) rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+}
+
+/* ---- clock ---- */
+#clockBox { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+#loc { font-size: calc(var(--u) * 3.2); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 700; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#loc:empty { display: none; }
+#time { display: flex; align-items: baseline; white-space: nowrap; font-weight: 300; line-height: 1; margin: calc(var(--u) * 0.4) 0; }
+#hm { font-size: calc(var(--u) * 21); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+#sec { font-size: calc(var(--u) * 7); color: var(--text-sub); margin-left: calc(var(--u) * 0.8); font-variant-numeric: tabular-nums; }
+#ampm { font-size: calc(var(--u) * 5); color: var(--text-sub); margin-left: calc(var(--u) * 1); font-weight: 600; }
+#date { font-size: calc(var(--u) * 4); color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
+#clockBox.hide-sec #sec, #clockBox.hide-time #time, #clockBox.hide-date #date { display: none; }
+
+/* ---- current weather ---- */
+#nowBox { display: flex; align-items: center; gap: calc(var(--u) * 2.5); min-width: 0; }
+#icon { width: calc(var(--u) * 20); height: calc(var(--u) * 20); flex: none; filter: drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.35)); }
+#icon svg { width: 100%; height: 100%; display: block; }
+#nowBox.hide-icon #icon { display: none; }
+#tempWrap { min-width: 0; }
+#temp { font-size: calc(var(--u) * 19); font-weight: 300; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+#cond { font-size: calc(var(--u) * 4.2); color: var(--text-sub); margin-top: calc(var(--u) * 0.8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cond:empty { display: none; }
+
+/* ---- telemetry chips ---- */
+#side { display: flex; flex-direction: column; gap: calc(var(--u) * 2.4); min-width: 0; min-height: 0; justify-content: flex-end; }
+#chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 20), 1fr)); gap: calc(var(--u) * 1.2); }
+.chip {
+    position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 0.3); min-width: 0;
+    background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: calc(var(--u) * 1.6);
+    padding: calc(var(--u) * 1.3) calc(var(--u) * 1.8);
+}
+.chip .k { font-size: calc(var(--u) * 2.1); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.hasci .k { padding-right: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.9); letter-spacing: 0.05em; }
+.chip .v { font-size: calc(var(--u) * 4.3); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip .v small { font-size: 0.55em; font-weight: 400; color: var(--text-sub); }
+.chip .ci { position: absolute; right: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); width: calc(var(--u) * 3); height: calc(var(--u) * 3); color: var(--accent); opacity: 0.9; }
+.warrow { position: absolute; right: calc(var(--u) * 1.5); bottom: calc(var(--u) * 1.3); width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); color: var(--accent); }
+
+/* ---- hourly strip ---- */
+#hourly { display: flex; gap: calc(var(--u) * 0.6); }
+.hour { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.2); padding: calc(var(--u) * 1) 0; border-radius: calc(var(--u) * 1.6); background: rgba(0, 0, 0, 0.18); }
+.hour:first-child { background: rgba(255, 255, 255, 0.12); }
+.hour .ht { font-size: calc(var(--u) * 2.4); color: var(--text-sub); letter-spacing: 0.06em; text-transform: uppercase; }
+.hour .hi { width: calc(var(--u) * 7.5); height: calc(var(--u) * 7.5); }
+.hour .hi svg { width: 100%; height: 100%; display: block; }
+.hour .hv { font-size: calc(var(--u) * 3.6); font-weight: 600; }
+.hour .hp { font-size: calc(var(--u) * 2.1); color: var(--accent); min-height: 1em; }
+
+/* ---- layouts, chosen by widget aspect ratio (see layout() in app.js) ---- */
+/* quarter size */
+body.small #ui { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+body.small #side { display: contents; }
+body.small #hourly { display: none; }
+body.small #chips { grid-template-columns: repeat(2, 1fr); align-self: end; }
+body.small #hm { font-size: calc(var(--u) * 24); }
+body.small #icon { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
+body.small #temp { font-size: calc(var(--u) * 17); }
+body.small.noclock #ui { grid-template-rows: auto 1fr; }
+
+/* mid size */
+body.mid #ui { grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr auto; grid-template-areas: "clock now" "side side"; }
+body.mid #clockBox { grid-area: clock; }
+body.mid #nowBox { grid-area: now; justify-content: flex-end; }
+body.mid #side { grid-area: side; }
+body.mid #chips { grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 17), 1fr)); }
+body.mid .hour .hp:empty { display: none; }
+
+/* wide: full bar */
+body.wide #ui { grid-template-columns: auto auto 1fr; grid-template-rows: 1fr; grid-template-areas: "clock now side"; column-gap: calc(var(--u) * 7); }
+body.wide #clockBox { grid-area: clock; }
+body.wide #nowBox { grid-area: now; }
+body.wide #side { grid-area: side; justify-content: center; }
+body.wide #hm { font-size: calc(var(--u) * 24); }
+body.wide #icon { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
+body.wide #temp { font-size: calc(var(--u) * 22); }
+body.wide #chips { grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 18), 1fr)); }
+
+body.noclock #clockBox #time { display: none; }
+
+/* ---- icon animation ---- */
+.spin { animation: spin 40s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.drip { animation: drip 0.9s linear infinite; }
+.drip.d1 { animation-delay: -0.3s; } .drip.d2 { animation-delay: -0.6s; }
+@keyframes drip { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
+.flake { animation: flake 2.4s ease-in infinite; }
+.flake.f2 { animation-delay: -0.8s; } .flake.f3 { animation-delay: -1.6s; }
+@keyframes flake { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
+.bolt { animation: bolt 3s steps(1) infinite; }
+@keyframes bolt { 0%, 88%, 94%, 100% { opacity: 1; } 90%, 96% { opacity: 0.25; } }
+.slide { animation: slide 4s ease-in-out infinite alternate; }
+.slide.s2 { animation-delay: -2s; }
+@keyframes slide { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+
+@media (prefers-reduced-motion: reduce) { .spin, .drip, .flake, .bolt, .slide { animation: none; } }

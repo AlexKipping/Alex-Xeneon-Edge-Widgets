@@ -7,6 +7,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 | [XE Player for Spotify](xe-player-for-spotify/) | Playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes |
 | [XE Toolbox Pro](xe-toolbox-pro/) | Calculator, currency and unit converters, timer and stopwatch, world clock and European energy prices |
 | [XE Sports Tracker](xe-sports-tracker/) | Upcoming games, race dates and tournaments, plus results, for F1, Badminton and Handball in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
+| [XE Weather Pro](xe-weather-pro/) | Clock and live weather (Open-Meteo, no account or key) with an animated scene behind the data: rain, snow, fog, clouds, lightning, sun, moon and stars follow the real conditions. Supports Quarter and Medium sizes, display only. Each telemetry value can be turned on or off |
 
 ## Install
 
@@ -15,6 +16,7 @@ Go to releases. Download .icuewidget file. Import in iCUE
 - [XE Player for Spotify v1.0.3](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.3)
 - [XE Sports Tracker v1.0.3](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.3)
 - [XE Toolbox Pro v1.0.0](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.0)
+- [XE Weather Pro v1.0.0](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.0)
 
 XE Player for Spotify and XE Sports Tracker check GitHub every 6 hours and show a notice in the widget when a newer release is available.
 

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tr('XE Weather Pro')</title>
+    <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles/main.css" />
+
+    <!-- ===== iCUE settings panel ===== -->
+    <meta name="x-icue-property" content="city"
+          data-label="tr('Location (city, or latitude,longitude)')" data-type="textfield" data-default="'Copenhagen'" />
+
+    <meta name="x-icue-property" content="unitSystem"
+          data-label="tr('Units')" data-type="tab-buttons" data-default="'metric'"
+          data-values="[{'key':'metric','value':'Metric'},{'key':'imperial','value':'Imperial'}]" />
+
+    <meta name="x-icue-property" content="windUnit"
+          data-label="tr('Wind speed unit')" data-type="combobox" data-default="'kmh'"
+          data-values="[{'key':'kmh','value':'km/h'},{'key':'ms','value':'m/s'},{'key':'mph','value':'mph'},{'key':'kn','value':'Knots'}]" />
+
+    <meta name="x-icue-property" content="use24h"
+          data-label="tr('24-hour clock')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="clockLocation"
+          data-label="tr('Clock shows the location time zone')" data-type="switch" data-default="false" />
+
+    <meta name="x-icue-property" content="refreshMinutes"
+          data-label="tr('Refresh weather every')" data-type="slider" data-default="15"
+          data-min="5" data-max="60" data-step="5" data-unit-label="'min'" />
+
+    <meta name="x-icue-property" content="showClock"
+          data-label="tr('Show clock')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showSeconds"
+          data-label="tr('Show seconds')" data-type="switch" data-default="false" />
+
+    <meta name="x-icue-property" content="showDate"
+          data-label="tr('Show date')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showLocation"
+          data-label="tr('Show location name')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showIcon"
+          data-label="tr('Show weather icon')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showCondition"
+          data-label="tr('Show condition text')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showHourly"
+          data-label="tr('Show hourly forecast')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showFeelsLike"
+          data-label="tr('Show feels like')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showHighLow"
+          data-label="tr('Show high and low')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showWind"
+          data-label="tr('Show wind')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showHumidity"
+          data-label="tr('Show humidity')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showPressure"
+          data-label="tr('Show pressure')" data-type="switch" data-default="false" />
+
+    <meta name="x-icue-property" content="showPrecip"
+          data-label="tr('Show precipitation')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showCloudCover"
+          data-label="tr('Show cloud cover')" data-type="switch" data-default="false" />
+
+    <meta name="x-icue-property" content="showVisibility"
+          data-label="tr('Show visibility')" data-type="switch" data-default="false" />
+
+    <meta name="x-icue-property" content="showUV"
+          data-label="tr('Show UV index')" data-type="switch" data-default="false" />
+
+    <meta name="x-icue-property" content="showSunrise"
+          data-label="tr('Show sunrise')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showSunset"
+          data-label="tr('Show sunset')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="showChipIcons"
+          data-label="tr('Show telemetry icons')" data-type="switch" data-default="true" />
+
+    <meta name="x-icue-property" content="animQuality"
+          data-label="tr('Animation quality')" data-type="combobox" data-default="'normal'"
+          data-values="[{'key':'off','value':'Off (still image)'},{'key':'low','value':'Low'},{'key':'normal','value':'Normal'},{'key':'high','value':'High'}]" />
+
+    <meta name="x-icue-property" content="animIntensity"
+          data-label="tr('Animation intensity')" data-type="slider" data-default="100"
+          data-min="40" data-max="160" data-step="5" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="animSpeed"
+          data-label="tr('Animation speed')" data-type="slider" data-default="60"
+          data-min="20" data-max="300" data-step="5" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="previewWeather"
+          data-label="tr('Weather preview')" data-type="combobox" data-default="'live'"
+          data-values="[{'key':'live','value':'Live weather'},{'key':'clear','value':'Clear'},{'key':'partly','value':'Partly cloudy'},{'key':'overcast','value':'Overcast'},{'key':'fog','value':'Fog'},{'key':'drizzle','value':'Drizzle'},{'key':'rain','value':'Rain'},{'key':'storm','value':'Heavy rain'},{'key':'thunder','value':'Thunderstorm'},{'key':'snow','value':'Snow'},{'key':'blizzard','value':'Heavy snow'}]" />
+
+    <meta name="x-icue-property" content="previewTime"
+          data-label="tr('Time of day preview')" data-type="combobox" data-default="'live'"
+          data-values="[{'key':'live','value':'Live'},{'key':'day','value':'Day'},{'key':'night','value':'Night'},{'key':'twilight','value':'Sunrise / sunset'}]" />
+
+    <meta name="x-icue-property" content="textColor"
+          data-label="tr('Text color')" data-type="color" data-default="'#FFFFFF'" />
+
+    <meta name="x-icue-property" content="accentColor"
+          data-label="tr('Accent color')" data-type="color" data-default="'#7cc0ff'" />
+
+    <meta name="x-icue-property" content="backgroundColor"
+          data-label="tr('Background color')" data-type="color" data-default="'#000000'" />
+
+    <meta name="x-icue-property" content="transparency"
+          data-label="tr('Background transparency')" data-type="slider" data-default="0"
+          data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="sceneOpacity"
+          data-label="tr('Animated scene opacity')" data-type="slider" data-default="100"
+          data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <meta name="x-icue-property" content="textShade"
+          data-label="tr('Text contrast shading')" data-type="slider" data-default="50"
+          data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+    <script type="application/json" id="x-icue-groups">
+    [
+        {"title": "tr('General')", "properties": ["city", "unitSystem", "windUnit", "use24h", "clockLocation", "refreshMinutes", "showClock", "showSeconds", "showDate", "showLocation", "showIcon", "showCondition", "showHourly"]},
+        {"title": "tr('Telemetry')", "properties": ["showFeelsLike", "showHighLow", "showWind", "showHumidity", "showPressure", "showPrecip", "showCloudCover", "showVisibility", "showUV", "showSunrise", "showSunset", "showChipIcons"]},
+        {"title": "tr('Appearance')", "properties": ["textColor", "accentColor", "backgroundColor", "transparency", "sceneOpacity", "textShade", "animQuality", "animIntensity", "animSpeed", "previewWeather", "previewTime"]}
+    ]
+    </script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="scrim"></div>
+
+<main id="ui">
+    <section id="clockBox">
+        <div id="loc"></div>
+        <div id="time"><span id="hm"></span><span id="sec"></span><span id="ampm"></span></div>
+        <div id="date"></div>
+    </section>
+
+    <section id="nowBox">
+        <div id="icon"></div>
+        <div id="tempWrap">
+            <div id="temp">--</div>
+            <div id="cond"></div>
+        </div>
+    </section>
+
+    <div id="side">
+        <section id="hourly"></section>
+        <section id="chips"></section>
+    </div>
+</main>
+
+<script src="scripts/weather.js"></script>
+<script src="scripts/scene.js"></script>
+<script src="scripts/app.js"></script>
+<script>
+    icueEvents = {
+        onICUEInitialized: App.start,
+        onDataUpdated: App.applyProps
+    };
+
+    // In iCUE the flag is injected before this script runs. Outside iCUE (browser preview) start directly.
+    if (typeof iCUE_initialized === 'undefined' || iCUE_initialized) App.start();
+</script>
+</body>
+</html>
