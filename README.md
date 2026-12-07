@@ -4,9 +4,9 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 
 | Widget | Description |
 | --- | --- |
-| [XE Player for Spotify](spotify/) | Playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes |
-| [XE Toolbox Pro](toolbox-pro/) | Calculator, currency and unit converters, timer and stopwatch, world clock and European energy prices |
-| [XE Sports Tracker](sports-tracker/) | Upcoming games, race dates and tournaments, plus results, for F1, Badminton and Handball in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
+| [XE Player for Spotify](xe-player-for-spotify/) | Playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes |
+| [XE Toolbox Pro](xe-toolbox-pro/) | Calculator, currency and unit converters, timer and stopwatch, world clock and European energy prices |
+| [XE Sports Tracker](xe-sports-tracker/) | Upcoming games, race dates and tournaments, plus results, for F1, Badminton and Handball in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
 
 ## Install
 
@@ -22,10 +22,10 @@ XE Player for Spotify and XE Sports Tracker check GitHub every 6 hours and show 
 
 This is an unofficial widget and is not affiliated with or endorsed by Spotify. Requires Spotify Premium. The widget talks to the Spotify Web API directly using OAuth with PKCE, so each user creates their own Spotify app.
 
-1. Open the [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/spotify/) and follow the steps to create a Spotify app and generate a Client ID and refresh token.
+1. Open the [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-player-for-spotify/) and follow the steps to create a Spotify app and generate a Client ID and refresh token.
 2. Import the widget in iCUE and paste the Client ID and refresh token into its settings.
 
-The widget is based on [Cxeify](https://github.com/AlexSch95/cxeify-widget) by AlexSch95, expanded to fit my needs and wishes. Used under the MIT license (see [spotify/LICENSE](spotify/LICENSE)).
+The widget is based on [Cxeify](https://github.com/AlexSch95/cxeify-widget) by AlexSch95, expanded to fit my needs and wishes. Used under the MIT license (see [xe-player-for-spotify/LICENSE](xe-player-for-spotify/LICENSE)).
 
 ## XE Toolbox Pro
 
@@ -35,7 +35,7 @@ Needs no account or key. The currency converter uses live rates from er-api.com.
 
 Shows information about upcoming games and tournaments for F1, Badminton and Handball in one widget, with results once they are in. Switch sport by touch, or let it rotate to the next enabled sport after a period without input. Each sport can be turned on or off in the settings. A disabled sport makes no network requests.
 
-The [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/sports-tracker/) walks through creating the Parse.bot and API-Sports accounts and can test each key.
+The [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-sports-tracker/) walks through creating the Parse.bot and API-Sports accounts and can test each key.
 
 ### F1
 
