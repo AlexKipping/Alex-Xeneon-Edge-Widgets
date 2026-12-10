@@ -106,6 +106,10 @@
           data-label="tr('Time of day preview')" data-type="combobox" data-default="'live'"
           data-values="[{'key':'live','value':'Live'},{'key':'day','value':'Day'},{'key':'night','value':'Night'},{'key':'twilight','value':'Sunrise / sunset'}]" />
 
+    <meta name="x-icue-property" content="previewMoon"
+          data-label="tr('Moon phase preview')" data-type="combobox" data-default="'live'"
+          data-values="[{'key':'live','value':'Live'},{'key':'new','value':'New moon'},{'key':'wxc','value':'Waxing crescent'},{'key':'fq','value':'First quarter'},{'key':'wxg','value':'Waxing gibbous'},{'key':'full','value':'Full moon'},{'key':'wng','value':'Waning gibbous'},{'key':'lq','value':'Last quarter'},{'key':'wnc','value':'Waning crescent'}]" />
+
     <meta name="x-icue-property" content="textColor"
           data-label="tr('Text color')" data-type="color" data-default="'#FFFFFF'" />
 
@@ -131,7 +135,7 @@
     [
         {"title": "tr('General')", "properties": ["city", "unitSystem", "windUnit", "use24h", "clockLocation", "refreshMinutes", "showClock", "showSeconds", "showDate", "showLocation", "showIcon", "showCondition", "showHourly"]},
         {"title": "tr('Telemetry')", "properties": ["showFeelsLike", "showHighLow", "showWind", "showHumidity", "showPressure", "showPrecip", "showCloudCover", "showVisibility", "showUV", "showSunrise", "showSunset", "showChipIcons"]},
-        {"title": "tr('Appearance')", "properties": ["textColor", "accentColor", "backgroundColor", "transparency", "sceneOpacity", "textShade", "animQuality", "animIntensity", "animSpeed", "previewWeather", "previewTime"]}
+        {"title": "tr('Appearance')", "properties": ["textColor", "accentColor", "backgroundColor", "transparency", "sceneOpacity", "textShade", "animQuality", "animIntensity", "animSpeed", "previewWeather", "previewTime", "previewMoon"]}
     ]
     </script>
 </head>

@@ -17,7 +17,7 @@ const Scene = (() => {
 
     let W = 640, H = 360, K = 1, cssW = 640, cssH = 360;
     let quality = 'normal', intensity = 1, speed = 0.6;
-    let target = { cloud: 0.2, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 8, windX: 1, night: 0, twilight: 0, arc: 0.5 };
+    let target = { cloud: 0.2, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 8, windX: 1, moonF: 0.5, moonSouth: 1, night: 0, twilight: 0, arc: 0.5 };
     let cur = Object.assign({}, target);
     let first = true, running = false, raf = 0, last = 0, time = 0;
 
@@ -226,8 +226,17 @@ const Scene = (() => {
         if (moonA > 0.02) {
             const r = R * 0.8;
             let g = ctx.createRadialGradient(sx, sy, r * 0.6, sx, sy, H * 0.5);
-            g.addColorStop(0, 'rgba(190,210,255,' + 0.28 * moonA + ')'); g.addColorStop(1, 'rgba(190,210,255,0)');
+            const mc = Math.cos(2 * Math.PI * c.moonF), ms = (c.moonF < 0.5 ? 1 : -1) * c.moonSouth;
+            const lit = (1 - mc) / 2;                            // illuminated fraction 0..1
+            g.addColorStop(0, 'rgba(190,210,255,' + 0.28 * moonA * (0.3 + 0.7 * lit) + ')'); g.addColorStop(1, 'rgba(190,210,255,0)');
             ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+            // unlit side, faint
+            ctx.fillStyle = 'rgba(44,54,80,' + 0.6 * moonA + ')'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
+            // lit part: the usual disc and craters, clipped to the phase shape
+            ctx.save();
+            ctx.beginPath();
+            Weather.moonShape(mc, ms, 32).forEach((p, i) => { if (i) ctx.lineTo(sx + p[0] * r, sy + p[1] * r); else ctx.moveTo(sx + p[0] * r, sy + p[1] * r); });
+            ctx.closePath(); ctx.clip();
             g = ctx.createRadialGradient(sx - r * 0.3, sy - r * 0.3, r * 0.1, sx, sy, r);
             g.addColorStop(0, 'rgba(252,250,236,' + moonA + ')'); g.addColorStop(1, 'rgba(206,212,224,' + moonA + ')');
             ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
@@ -235,6 +244,7 @@ const Scene = (() => {
             [[-0.3, 0.1, 0.22], [0.25, -0.25, 0.16], [0.15, 0.35, 0.13], [-0.1, -0.4, 0.1]].forEach(m => {
                 ctx.beginPath(); ctx.arc(sx + m[0] * r, sy + m[1] * r, m[2] * r, 0, 7); ctx.fill();
             });
+            ctx.restore();
         }
     }
 
@@ -421,7 +431,12 @@ const Scene = (() => {
     function step(dt) {
         time += dt;
         const k = 1 - Math.exp(-dt * 0.9);
+        const mf = cur.moonF;
         for (const key in cur) cur[key] += (target[key] - cur[key]) * k;
+        // moon phase eases the short way round the cycle, so it passes through full / new instead of mirroring
+        const dm = ((target.moonF - mf + 1.5) % 1 + 1) % 1 - 0.5;
+        cur.moonF = ((mf + dm * k) % 1 + 1) % 1;
+        cur.moonSouth = target.moonSouth;
         cur.windX = target.windX; cur.wind = lerp(cur.wind, target.wind, k);
     }
 

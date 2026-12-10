@@ -16,7 +16,11 @@ const App = (() => {
         for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; rays += '<line x1="' + (cx + Math.cos(a) * (r + 3)).toFixed(1) + '" y1="' + (cy + Math.sin(a) * (r + 3)).toFixed(1) + '" x2="' + (cx + Math.cos(a) * (r + 7)).toFixed(1) + '" y2="' + (cy + Math.sin(a) * (r + 7)).toFixed(1) + '"/>'; }
         return '<g class="spin" style="transform-origin:' + cx + 'px ' + cy + 'px"><g stroke="#ffc933" stroke-width="2.6" stroke-linecap="round">' + rays + '</g></g><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#ffc933"/>';
     };
-    const moon = (cx, cy, r) => '<path d="M' + (cx + r * 0.2) + ' ' + (cy - r) + 'A' + r + ' ' + r + ' 0 1 0 ' + (cx + r) + ' ' + (cy + r * 0.45) + 'A' + r * 0.82 + ' ' + r * 0.82 + ' 0 0 1 ' + (cx + r * 0.2) + ' ' + (cy - r) + 'z" fill="#f3efd6"/>';
+    let moonPhase = { c: -1, s: 1 };                          // set from the live data before icons are built
+    const moon = (cx, cy, r) => {
+        const d = Weather.moonShape(moonPhase.c, moonPhase.s >= 0 ? 1 : -1, 16).map((p, i) => (i ? 'L' : 'M') + (cx + p[0] * r).toFixed(1) + ' ' + (cy + p[1] * r).toFixed(1)).join('') + 'z';
+        return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#f3efd6" fill-opacity="0.18"/><path d="' + d + '" fill="#f3efd6"/>';
+    };
     const cloud = (fill, dx, dy, s) => '<g transform="translate(' + (dx || 0) + ' ' + (dy || 0) + ') scale(' + (s || 1) + ')"><path d="' + CLOUD + '" fill="' + (fill || '#e9eff7') + '"/></g>';
     const streaks = (col, n) => { let s = '<g stroke="' + col + '" stroke-width="3" stroke-linecap="round">'; for (let i = 0; i < n; i++) s += '<line class="drip d' + i + '" x1="' + (23 + i * 9) + '" y1="50" x2="' + (20 + i * 9) + '" y2="57"/>'; return s + '</g>'; };
 
@@ -99,7 +103,7 @@ const App = (() => {
     }
 
     function renderWeather() {
-        const preview = prop('previewWeather', 'live'), ptime = prop('previewTime', 'live');
+        const preview = prop('previewWeather', 'live'), ptime = prop('previewTime', 'live'), pmoon = prop('previewMoon', 'live');
         if (!data) {
             el.temp.textContent = '--';
             el.cond.textContent = error || 'Loading weather...';
@@ -108,7 +112,7 @@ const App = (() => {
             return;
         }
         const r = data.raw, c = r.current, imp = data.opts.imperial, use24 = on('use24h', true);
-        derived = Weather.derive(data, preview === 'live' ? '' : preview, ptime === 'live' ? '' : ptime);
+        derived = Weather.derive(data, preview === 'live' ? '' : preview, ptime === 'live' ? '' : ptime, pmoon === 'live' ? '' : pmoon);
         const d = derived;
 
         Scene.setState(d.scene);
@@ -117,7 +121,8 @@ const App = (() => {
         el.temp.textContent = fmtTemp(c.temperature_2m);
         el.cond.textContent = on('showCondition', true) ? d.text + (stale ? ' (offline)' : '') : '';
 
-        const iconKey = d.kind + (d.isDay ? 'd' : 'n');
+        moonPhase = d.moon;
+        const iconKey = d.kind + (d.isDay ? 'd' : 'n') + (d.isDay ? '' : d.moon.c.toFixed(2) + d.moon.s);
         if (iconKey !== lastIconKey) { el.icon.innerHTML = iconSvg(d.kind, d.isDay); lastIconKey = iconKey; }
 
         const day = r.daily, di = d.di, hr = r.hourly, hi = d.hi;

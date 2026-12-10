@@ -115,8 +115,28 @@ const Weather = (() => {
 
     const parseLocal = s => Date.parse(s + (s.length === 16 ? ':00Z' : 'Z'));  // location-local string -> pseudo-UTC ms
 
+    // Moon phase from the date (mean synodic month, good to about a day).
+    // c = cos(phase angle): 1 new moon, 0 half, -1 full. s = side of the disc that is lit: +1 right, -1 left
+    // (right while waxing in the northern hemisphere, mirrored in the southern one).
+    const SYNODIC = 29.530588853, NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
+    const MOON_PREVIEW = { new: 0, wxc: 3.69, fq: 7.38, wxg: 11.07, full: 14.77, wng: 18.46, lq: 22.15, wnc: 25.84 };   // days since new moon
+    function moonPhase(lat, preview) {
+        const age = MOON_PREVIEW[preview] !== undefined ? MOON_PREVIEW[preview] : (((Date.now() - NEW_MOON) / 86400000) % SYNODIC + SYNODIC) % SYNODIC;
+        const f = age / SYNODIC, south = lat < 0 ? -1 : 1;   // f = position in the cycle, 0 new .. 0.5 full .. 1 new
+        return { f, south, c: Math.cos(2 * Math.PI * f), s: (f < 0.5 ? 1 : -1) * south };
+    }
+
+    // Outline of the lit part of a unit-radius moon disc: lit limb top to bottom, then the terminator back up.
+    function moonShape(c, s, n) {
+        n = n || 24;
+        const pts = [];
+        for (let i = 0; i <= n; i++) { const t = -Math.PI / 2 + Math.PI * i / n; pts.push([s * Math.cos(t), Math.sin(t)]); }
+        for (let i = n; i >= 0; i--) { const t = -Math.PI / 2 + Math.PI * i / n; pts.push([s * c * Math.cos(t), Math.sin(t)]); }
+        return pts;
+    }
+
     // Everything the UI and scene need, computed for "now" (so it stays right between refreshes)
-    function derive(data, preview, previewTime) {
+    function derive(data, preview, previewTime, previewMoon) {
         const r = data.raw, c = r.current, off = (r.utc_offset_seconds || 0) * 1000;
         const nowLoc = Date.now() + off;
         const today = new Date(nowLoc).toISOString().slice(0, 10);
@@ -166,9 +186,13 @@ const Weather = (() => {
         const wind = preview && base.wind == null ? 10 : (data.opts.windUnit === 'ms' ? base.wind * 3.6 : data.opts.windUnit === 'mph' ? base.wind * 1.609 : data.opts.windUnit === 'kn' ? base.wind * 1.852 : base.wind);
         const dirRad = (base.windDir || 270) * Math.PI / 180;
 
+        const lat = r.latitude != null ? r.latitude : data.place.lat;
+        const moon = moonPhase(lat, previewMoon);
+
         return {
-            code, kind: ci.k, text: ci.t, isDay, hi, di,
+            code, kind: ci.k, text: ci.t, isDay, hi, di, moon,
             scene: {
+                moonF: moon.f, moonSouth: moon.south,
                 cloud: cl, rain, snow, fog, thunder: ci.thunder || 0,
                 wind: Math.min(90, wind || 0), windX: -Math.sin(dirRad) >= 0 ? 1 : -1,
                 night: isDay ? 0 : 1, twilight, arc: Math.max(0, Math.min(1, arc))
@@ -176,5 +200,5 @@ const Weather = (() => {
         };
     }
 
-    return { geocode, fetchWeather, loadCache, saveCache, derive, info, parseLocal };
+    return { geocode, fetchWeather, loadCache, saveCache, derive, info, parseLocal, moonShape };
 })();
