@@ -438,11 +438,8 @@ function getAdaptiveInterval() {
 
   // Paused or no session: the longer nothing plays, the slower we poll.
   // A click, a page coming into view or playback starting resets the ramp.
-  const idleMs = Date.now() - lastActiveAt;
-  if (idleMs < 60000) return Math.max(base * 5, 5000);
-  if (idleMs < 5 * 60000) return Math.max(base * 15, 15000);
-  if (idleMs < 15 * 60000) return Math.max(base * 30, 30000);
-  return Math.max(base * 60, 60000);
+  // Capped at 5 s so playback started elsewhere is detected within about 5 s
+  return Math.max(base * 5, 5000);
 }
 
 // Jitter to avoid thundering-herd sync with other clients

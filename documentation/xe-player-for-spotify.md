@@ -75,7 +75,7 @@ Queue rows: up to 20 kept, five visible, the rest reachable by scrolling.
 ### Polling intervals
 
 - Playing: `pollingInterval` (default 1 s) plus up to 0.5 s jitter.
-- Paused or no session: ramps with idle time, floor of 5 s then 15 s after 1 minute, 30 s after 5 minutes, 60 s after 15 minutes (each scaled up if the base interval is raised). Playback seen, a control click, or the page coming into view resets the ramp. A control click also schedules a poll about 1.5 s later.
+- Paused or no session: fixed 5 s (5 x the base interval, so it scales up if the base interval is raised). A control click or the page coming into view triggers an immediate poll, and a control click also schedules a poll about 1.5 s later.
 - Errors: after 3 consecutive failures the interval doubles up to 60 s.
 - Page visibility: the widget does not stop polling while hidden. iCUE reloads the widget on page switches, so state survives through localStorage (see below).
 
@@ -122,7 +122,7 @@ Every 30 minutes the widget checks whether the cached result is older than 6 hou
 
 | Version | Change |
 | --- | --- |
-| 1.0.7 | Split view on Medium replaces half mode (one widget instead of two); fewer API calls when idle |
+| 1.0.7 | Split view on Medium replaces half mode (one widget instead of two); fewer API calls when idle; idle polling capped at 5 s so playback is detected quickly |
 | 1.0.6 | Escalating backoff when Retry-After is missing |
 | 1.0.5 | Fewer API calls when switching pages quickly; cached view not shown after an error |
 | 1.0.4 | Folders and package renamed to match the widget name |
@@ -133,7 +133,7 @@ Every 30 minutes the widget checks whether the cached result is older than 6 hou
 
 ## Known limits
 
-- No live push from Spotify: the display lags by up to one polling interval, and by up to 60 s after a long idle if playback starts on another device (clicking in the widget or switching to the page refreshes at once).
+- No live push from Spotify: the display lags by up to one polling interval (about 5 s when idle) if playback starts on another device (clicking in the widget or switching to the page refreshes at once).
 - Split view needs the Medium size.
 - Only the next 20 queue entries are kept.
 - Premium is required for the playback control endpoints.
