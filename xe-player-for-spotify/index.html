@@ -14,7 +14,7 @@
 
   <meta name="x-icue-property" content="viewMode" data-label="tr('View')" data-type="tab-buttons" data-default="'nowplaying'" data-values="[{'key':'nowplaying','value':'Now Playing'},{'key':'queue','value':'Queue'}]" />
 
-  <meta name="x-icue-property" content="halfMode" data-label="tr('Half mode (top: Now Playing, bottom: Queue)')" data-type="switch" data-default="false" />
+  <meta name="x-icue-property" content="splitView" data-label="tr('Split view (Medium size: top Now Playing, bottom Queue)')" data-type="switch" data-default="false" />
 
   <meta name="x-icue-property" content="albumBlur" data-label="tr('Album Blur')" data-type="slider" data-default="0" data-min="0" data-max="50" data-step="1" data-unit-label="'px'" />
 
@@ -34,7 +34,7 @@
   [
     {
       "title": "tr('XE Player for Spotify')",
-      "properties": ["viewMode", "halfMode", "albumBlur", "clientId", "refreshToken", "pollingInterval"],
+      "properties": ["viewMode", "splitView", "albumBlur", "clientId", "refreshToken", "pollingInterval"],
       "info": "`Need a Client ID and Refresh Token? Open the &lt;a href='https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-player-for-spotify/' style='color: #1DB954;' &gt;setup page&lt;/a&gt;`"
     },
     {
@@ -45,7 +45,7 @@
   </script>
 </head>
 <body>
-  <!-- Album art background (full cover by default, split across two widgets in half mode) -->
+  <!-- Album art background (one cover behind everything, also in split view) -->
   <div id="album-bg"></div>
 
   <div id="update-notice" hidden></div>

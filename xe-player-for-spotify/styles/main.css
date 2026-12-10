@@ -67,10 +67,8 @@ body {
   background: color-mix(in srgb, var(--background-color) calc(100% - var(--bg-transparency)), transparent);
 }
 
-/* ── HALF MODE ───────────────────────────────────────────────────
-   Two stacked widgets share one album cover: the Now Playing widget
-   shows its top half, the Queue widget the bottom half. The cover is
-   sized to the width of one widget and spans both. */
+/* ── ALBUM BACKGROUND ────────────────────────────────────────────
+   One cover behind the whole widget (also in split view). */
 #album-bg {
   display: block;
   position: fixed;
@@ -96,19 +94,6 @@ body {
   position: absolute;
   inset: 0;
   background: rgba(0,0,0,0.5);
-}
-
-.half-top #album-bg::before,
-.half-bottom #album-bg::before {
-  background-size: 100vw auto;
-}
-
-.half-top #album-bg::before {
-  background-position: calc(var(--album-blur) * 1.5) calc(100vh - 50vw + var(--album-blur) * 1.5);
-}
-
-.half-bottom #album-bg::before {
-  background-position: calc(var(--album-blur) * 1.5) calc(var(--album-blur) * 1.5 - 50vw);
 }
 
 /* ── MAIN CONTENT ────────────────────────────────────────────── */
@@ -613,6 +598,62 @@ body {
   .queue-title { font-size: 42px; }
   .queue-artist { font-size: 28px; }
   #queue-empty { font-size: 32px; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ═══  SPLIT VIEW on SIZE M  ═══
+   Each half is laid out like the 840 x 344 tile below: the player
+   in the top half, the queue in the bottom half.
+   ══════════════════════════════════════════════════════════════ */
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 501px) {
+  .split #player,
+  .split #queue {
+    display: flex;
+    flex: 0 0 50%;
+    height: 50%;
+    overflow: hidden;
+  }
+  .split #player { display: block; }
+
+  .split #track-info {
+    top: 14px;
+    padding: 0 40px;
+  }
+  .split #track-name { font-size: 52px; margin-bottom: 4px; }
+  .split #track-artist { font-size: 26px; }
+
+  .split #controls-container {
+    left: 0;
+    top: 134px;
+    width: 100%;
+    height: 130px;
+    padding: 0;
+    gap: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  .split #controls { gap: 12px; }
+  .split .ctrl-btn { width: 68px; height: 68px; }
+  .split .ctrl-btn svg { width: 34px; height: 34px; }
+  .split .ctrl-btn-play { width: 96px; height: 96px; }
+  .split .ctrl-btn-play svg { width: 44px; height: 44px; }
+  .split #repeat-indicator { font-size: 14px; }
+  .split #volume-container { display: none; }
+
+  .split #progress-container { top: 276px; padding: 6px 0; }
+  .split #progress-bar { height: 10px; }
+  .split #progress-thumb { width: 20px; height: 20px; }
+  .split #progress-time { margin-top: 2px; font-size: 18px; }
+
+  /* 5 rows x 60px = 300px list */
+  .split #queue { padding: 4px 32px; --art-size: 52px; }
+  .split #queue-header { font-size: 18px; line-height: 22px; margin-bottom: 2px; }
+  .split #queue-list { max-height: 300px; }
+  .split #queue-list li { height: 60px; gap: 16px; padding: 0 6px; }
+  .split .queue-title { font-size: 30px; line-height: 1.15; }
+  .split .queue-artist { font-size: 20px; line-height: 1.15; }
+  .split #queue-empty { font-size: 24px; }
 }
 
 /* ══════════════════════════════════════════════════════════════

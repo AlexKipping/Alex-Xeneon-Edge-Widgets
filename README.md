@@ -4,7 +4,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 
 | Widget | Description |
 | --- | --- |
-| [XE Player for Spotify](xe-player-for-spotify/) | Playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes |
+| [XE Player for Spotify](xe-player-for-spotify/) | Playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes, and an optional split view on Medium with Now Playing on top and the queue below |
 | [XE Toolbox Pro](xe-toolbox-pro/) | Calculator, currency and unit converters, timer and stopwatch, world clock and European energy prices |
 | [XE Sports Tracker](xe-sports-tracker/) | Upcoming games, race dates and tournaments, plus results, for F1, Badminton and Handball in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
 | [XE Weather Pro](xe-weather-pro/) | Clock and live weather (Open-Meteo, no account or key) with an animated scene behind the data: rain, snow, fog, clouds, lightning, sun, moon and stars follow the real conditions. Supports Quarter and Medium sizes, display only. Each telemetry value can be turned on or off |
@@ -13,7 +13,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 
 Go to releases. Download .icuewidget file. Import in iCUE
 
-- [XE Player for Spotify v1.0.6](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.6)
+- [XE Player for Spotify v1.0.7](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.7)
 - [XE Sports Tracker v1.0.3](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.3)
 - [XE Toolbox Pro v1.0.0](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.0)
 - [XE Weather Pro v1.0.1](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.1)
@@ -26,6 +26,8 @@ This is an unofficial widget and is not affiliated with or endorsed by Spotify. 
 
 1. Open the [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-player-for-spotify/) and follow the steps to create a Spotify app and generate a Client ID and refresh token.
 2. Import the widget in iCUE and paste the Client ID and refresh token into its settings.
+
+Split view: on the Medium size, turn on **Split view** in the settings to show Now Playing in the top half and the queue in the bottom half of one widget. It has no effect on the Small size. Full details are in [documentation/xe-player-for-spotify.md](documentation/xe-player-for-spotify.md).
 
 The widget is based on [Cxeify](https://github.com/AlexSch95/cxeify-widget) by AlexSch95, expanded to fit my needs and wishes. Used under the MIT license (see [xe-player-for-spotify/LICENSE](xe-player-for-spotify/LICENSE)).
 

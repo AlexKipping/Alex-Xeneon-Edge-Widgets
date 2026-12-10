@@ -11,7 +11,7 @@ const state = {
   refreshToken: '',
   pollingInterval: 1000,
   viewMode: 'nowplaying',
-  halfMode: false,
+  splitView: false,
   albumBlur: 0,
   textColor: '#ffffff',
   accentColor: '#1DB954',
@@ -54,6 +54,10 @@ let consecutiveErrors = 0;        // 429 or network errors
 let isPaused = false;             // whether we know playback is paused
 let isSessionAlive = false;       // whether we have a known active device
 let pollTimeout = null;           // setTimeout handle for adaptive polling
+let lastActiveAt = Date.now();    // last time playback was seen or a control was used
+let lastDeviceCheck = 0;          // last successful /me/player/devices lookup
+let cachedDevice = null;
+const DEVICE_CHECK_MS = 60000;
 
 // ── DOM References ────────────────────────────────────────────────
 const dom = {
@@ -108,7 +112,7 @@ function applySettings(settings = {}) {
   state.pollingInterval = getIcueProperty('pollingInterval', state.pollingInterval);
   state.viewMode = getIcueProperty('viewMode', state.viewMode) === 'queue' ? 'queue' : 'nowplaying';
   lastQueueFetch = 0;
-  state.halfMode = getIcueProperty('halfMode', state.halfMode) === true;
+  state.splitView = getIcueProperty('splitView', state.splitView) === true;
   state.albumBlur = Number(getIcueProperty('albumBlur', state.albumBlur)) || 0;
   state.songInfoColor = getIcueProperty('songInfoColor', state.songInfoColor);
   state.playBtnColor = getIcueProperty('playBtnColor', state.playBtnColor);
@@ -128,12 +132,23 @@ function applySettings(settings = {}) {
   startPolling();
 }
 
+// Split view: on the Medium size, Now Playing fills the top half and the queue the bottom half
+function isSplit() {
+  const w = window.innerWidth, h = window.innerHeight;
+  return state.splitView && w >= 700 && w <= 999 && h > 500
+    && !document.documentElement.classList.contains('preview-mode');
+}
+
+// The queue is on screen in the Queue view and in split view
+function queueVisible() {
+  return state.viewMode === 'queue' || isSplit();
+}
+
 // Visual settings -> CSS (also used to restore the last look before iCUE delivers the settings)
 function applyStyle() {
   document.documentElement.style.setProperty('--album-blur', state.albumBlur + 'px');
   const root = document.documentElement.classList;
-  root.toggle('half-top', state.halfMode && state.viewMode !== 'queue');
-  root.toggle('half-bottom', state.halfMode && state.viewMode === 'queue');
+  root.toggle('split', isSplit());
 
   // Apply CSS variables
   document.documentElement.style.setProperty('--text-color', state.textColor);
@@ -389,7 +404,11 @@ async function fetchQueue() {
 }
 
 async function sendControl(endpoint, method = 'PUT', body = null) {
+  lastActiveAt = Date.now();
+  lastDeviceCheck = 0;
   await spotifyApi(endpoint, method, body);
+  // Show the result soon even if polling had slowed down
+  if (pollTimer && Date.now() >= rateLimitedUntil) scheduleNextPoll(jitter(1500));
 }
 
 // ── Polling ───────────────────────────────────────────────────────
@@ -414,12 +433,16 @@ function getAdaptiveInterval() {
     return currentInterval;
   }
 
-  // No known session → slowest
-  if (!isSessionAlive) return Math.min(base * 10, 30000);
-  // Paused → medium
-  if (isPaused) return Math.min(base * 5, 10000);
   // Playing → base interval
-  return base;
+  if (isSessionAlive && !isPaused) return base;
+
+  // Paused or no session: the longer nothing plays, the slower we poll.
+  // A click, a page coming into view or playback starting resets the ramp.
+  const idleMs = Date.now() - lastActiveAt;
+  if (idleMs < 60000) return Math.max(base * 5, 5000);
+  if (idleMs < 5 * 60000) return Math.max(base * 15, 15000);
+  if (idleMs < 15 * 60000) return Math.max(base * 30, 30000);
+  return Math.max(base * 60, 60000);
 }
 
 // Jitter to avoid thundering-herd sync with other clients
@@ -482,7 +505,12 @@ async function runPollInner() {
   if (!result.active || !result.data) {
     // No active playback. Spotify drops the active session after a while
     // even when the app is open, so look for any available device.
-    const device = await findDevice();
+    // The device list is cached so an idle widget sends one request per poll, not two
+    if (Date.now() - lastDeviceCheck >= DEVICE_CHECK_MS) {
+      const found = await findDevice();
+      if (found !== undefined) { lastDeviceCheck = Date.now(); cachedDevice = found; }
+    }
+    const device = cachedDevice;
     if (device) {
       idleDeviceId = device.id;
       isSessionAlive = true;
@@ -503,11 +531,13 @@ async function runPollInner() {
   idleDeviceId = null;
   isSessionAlive = true;
   isPaused = !result.data.is_playing;
+  if (!isPaused) lastActiveAt = Date.now();
+  lastDeviceCheck = 0;   // re-check devices the next time playback stops
 
   liveData = true;
   updatePlayback(result.data);
-  if (state.viewMode === 'queue') {
-    showState('queue');
+  if (queueVisible()) {
+    showState(state.viewMode === 'queue' ? 'queue' : 'player');
     await refreshQueue(result.data.item?.id);
   } else {
     showState('player');
@@ -530,7 +560,7 @@ async function findDevice() {
   } catch (e) {
     console.warn('[Spotify] Device lookup failed:', e.message);
   }
-  return null;
+  return undefined;   // lookup failed: keep the previous result
 }
 
 // A device exists but nothing is playing: show the last track as paused
@@ -544,7 +574,7 @@ function showIdle() {
     dom.pauseIcon.classList.add('state-hidden');
   }
   showState(state.viewMode === 'queue' ? 'queue' : 'player');
-  if (state.viewMode === 'queue' && !currentPlayback) renderQueue([]);
+  if (queueVisible() && !currentPlayback) renderQueue([]);
 }
 
 // Handle 429 rate-limit responses with exponential backoff
@@ -564,12 +594,16 @@ function handleRateLimit(retryAfterSec) {
 }
 
 // ── UI State Management ───────────────────────────────────────────
+let shownState = 'loading';
 function showState(name) {
+  shownState = name;
   const states = ['loading', 'offline', 'nodevice', 'noauth', 'player', 'queue'];
+  // Split view shows the player and the queue together
+  const split = isSplit() && (name === 'player' || name === 'queue');
   states.forEach(s => {
     const el = dom[s];
     if (el) {
-      if (s === name) {
+      if (s === name || (split && (s === 'player' || s === 'queue'))) {
         el.classList.remove('state-hidden');
         el.removeAttribute('hidden');
       } else {
@@ -683,7 +717,7 @@ function renderQueue(items, resetScroll = true) {
 // localStorage and shown straight away on load, until the first poll answers.
 const SNAPSHOT_KEY = 'spotify:snapshot';
 const SNAPSHOT_MAX_AGE_MS = 60 * 60 * 1000;
-const SNAPSHOT_STYLE_KEYS = ['viewMode', 'halfMode', 'albumBlur', 'backgroundColor', 'bgTransparency',
+const SNAPSHOT_STYLE_KEYS = ['viewMode', 'splitView', 'albumBlur', 'backgroundColor', 'bgTransparency',
   'songInfoColor', 'playBtnColor', 'prevNextColor', 'activeBtnColor', 'barFillColor'];
 let lastSnapshotAt = 0;
 let liveData = false;   // true once Spotify has answered; a restored snapshot must not be re-saved as fresh
@@ -724,14 +758,21 @@ function restoreSnapshot() {
     pb.progress_ms = Math.min(pb.progress_ms + (Date.now() - snap.ts), pb.item.duration_ms || Infinity);
   }
   updatePlayback(pb);
+  if (queueVisible()) renderQueue(snap.queue || []);
   if (state.viewMode === 'queue') {
-    renderQueue(snap.queue || []);
     showState('queue');
   } else {
     showState('player');
   }
   return true;
 }
+
+// The widget size can change (resize in iCUE): re-evaluate split view
+window.addEventListener('resize', () => {
+  applyStyle();
+  showState(shownState);
+  if (queueVisible()) lastQueueFetch = 0;
+});
 
 window.addEventListener('pagehide', () => saveSnapshot());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSnapshot(); });
@@ -869,7 +910,7 @@ function formatTime(ms) {
 // ── Update check ──────────────────────────────────────────────────
 // Looks for a newer GitHub release every 6 hours. Keep WIDGET_VERSION in sync
 // with manifest.json.
-const WIDGET_VERSION = '1.0.6';
+const WIDGET_VERSION = '1.0.7';
 const UPDATE_TAG_PREFIX = 'XE-Player-for-Spotify-v';
 const UPDATE_API_URL = 'https://api.github.com/repos/AlexKipping/Alex-Xeneon-Edge-Widgets/releases?per_page=30';
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
@@ -947,5 +988,5 @@ setTimeout(() => {
 // Poll again right away when the page comes back into view (page switch on the
 // display), instead of waiting out a long idle interval or a stalled timer
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && pollTimer) scheduleNextPoll(initialPollDelay());
+  if (!document.hidden && pollTimer) { lastActiveAt = Date.now(); scheduleNextPoll(initialPollDelay()); }
 });

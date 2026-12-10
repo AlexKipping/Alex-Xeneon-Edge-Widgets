@@ -1,0 +1,139 @@
+# XE Player for Spotify: documentation
+
+Reference for the widget in `xe-player-for-spotify/`. Describes behaviour as of v1.0.7.
+
+## Overview
+
+Unofficial Spotify player and queue for the Corsair Xeneon Edge. Requires Spotify Premium. The widget calls the Spotify Web API directly from the page (no companion server) using a refresh token obtained through OAuth with PKCE. Each user creates their own Spotify app and supplies the Client ID and refresh token in the widget settings. Based on Cxeify by AlexSch95 (MIT, see `xe-player-for-spotify/LICENSE`).
+
+- Manifest id: `com.alex.spotify`, package `XE-Player-for-Spotify.icuewidget`
+- Interactive widget, Windows only, iCUE 5.47+, framework 1.4.0+
+- Supported sizes: small and medium (the manifest lists no others)
+- Permissions: `api.spotify.com`, `accounts.spotify.com`, `scdn.co` (cover art), `api.github.com` (update check)
+
+## Files
+
+| File | Role |
+| --- | --- |
+| `index.html` | Markup, iCUE property declarations (`x-icue-property` meta tags), settings groups, iCUE event hooks |
+| `scripts/main.js` | All logic: settings, token handling, Spotify API calls, polling, UI state, controls, snapshot, update check |
+| `styles/main.css` | Layouts per size, split view, preview mode, bundled fonts (Oswald, Roboto 200) |
+| `translation.json` | Setting labels |
+| `manifest.json` | Widget metadata, version, permissions |
+| `docs/xe-player-for-spotify/` | GitHub Pages setup page that creates the Client ID and refresh token (`index.html`, `callback.html`) |
+
+`WIDGET_VERSION` in `main.js` must match `version` in `manifest.json`. The update check compares it to GitHub release tags.
+
+## Sizes and layouts
+
+Layout is chosen by CSS media queries on the viewport.
+
+| Size | Viewport | Layout |
+| --- | --- | --- |
+| Small | width 700-999, height <= 500 (840 x 344 tile) | Track info, controls, progress bar. No volume bar. Queue view shows 5 rows of 60 px |
+| Medium | width 700-999, height > 500 (about 840 x 696) | Larger layout with volume bar. Queue view shows 5 rows of 112 px |
+| Other widths | below 700 or from 1000 up | "Size Not Supported" message |
+| iCUE preview | about 314 x 260, class `preview-mode` | vmin-based layout |
+
+### Split view
+
+Setting `splitView` (default off). Applies only on the Medium size. The widget is divided into two halves, each laid out like the Small tile: the player in the top half and the queue in the bottom half, over one album cover. The View setting is ignored while split view is active. On Small and in the preview the setting has no effect.
+
+Implementation: `isSplit()` in `main.js` checks the setting and the window size. `applyStyle()` toggles the `split` class on the root element. `showState()` shows both `#player` and `#queue` when `isSplit()` is true. The `.split` CSS block sits between the Medium and Small blocks in `main.css`. A `resize` listener re-evaluates it. This replaced the earlier "half mode" (two Small widgets, one showing the top and one the bottom of a shared cover), which doubled the requests to Spotify.
+
+## Settings
+
+Declared in `index.html`. Two groups only, because iCUE cuts off a fourth group outside its window.
+
+| Key | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `viewMode` | tab buttons | `nowplaying` | `nowplaying` or `queue`. Ignored in split view |
+| `splitView` | switch | off | Medium size only |
+| `albumBlur` | slider 0-50 px | 0 | Blur of the album cover background |
+| `clientId` | text | empty | Spotify app Client ID |
+| `refreshToken` | text | empty | From the setup page |
+| `pollingInterval` | slider 1000-10000 ms | 1000 | Interval while playing |
+| `backgroundColor`, `bgTransparency` | color, slider 0-100 % | `#121212`, 0 | |
+| `songInfoColor`, `playBtnColor`, `prevNextColor`, `activeBtnColor`, `barFillColor` | color | white or Spotify green | |
+
+`applySettings()` runs on every iCUE settings delivery. It re-reads the values, restyles, and restarts polling.
+
+## Spotify API usage
+
+All calls go through `spotifyApi()` in `main.js`, which counts requests, attaches the bearer token and handles 401 and 429.
+
+| Endpoint | When |
+| --- | --- |
+| `POST accounts.spotify.com/api/token` | Refresh token grant. Cached for the token lifetime, persisted in localStorage, shared by concurrent callers |
+| `GET /me/player` | Every poll. 204 means no active session |
+| `GET /me/player/devices` | When `/me/player` returns 204, at most once per 60 s (result cached) |
+| `GET /me/player/queue` | When the queue is visible (Queue view or split view): on track change, otherwise at most every 15 s |
+| `PUT/POST /me/player/...` | Controls: play, pause, next, previous, shuffle, repeat, seek, volume |
+
+Queue rows: up to 20 kept, five visible, the rest reachable by scrolling.
+
+### Polling intervals
+
+- Playing: `pollingInterval` (default 1 s) plus up to 0.5 s jitter.
+- Paused or no session: ramps with idle time, floor of 5 s then 15 s after 1 minute, 30 s after 5 minutes, 60 s after 15 minutes (each scaled up if the base interval is raised). Playback seen, a control click, or the page coming into view resets the ramp. A control click also schedules a poll about 1.5 s later.
+- Errors: after 3 consecutive failures the interval doubles up to 60 s.
+- Page visibility: the widget does not stop polling while hidden. iCUE reloads the widget on page switches, so state survives through localStorage (see below).
+
+### Rate limiting
+
+On a 429, `handleRateLimit()` waits for `Retry-After` if present. Without it (the header is often unreadable from the widget) or on repeated 429s, it escalates 30 s, 1 m, 2 m, 4 m, up to 1 h. The streak resets after 10 minutes without a 429. The wait is stored in localStorage, so a reload does not restart requests. The error text shows the endpoint, the wait, and how many requests the widget sent in the last 60 s.
+
+Spotify's limit applies per app (Client ID) over a rolling window of about 30 s, so other copies of the widget or other tools using the same Client ID count toward it. Several widget instances polling at once is the most likely cause of persistent 429s.
+
+## State kept across page switches
+
+iCUE reloads the widget on every page switch. Two localStorage keys preserve state:
+
+- `spotify:net`: rate-limit wait and streak, last request time, cached access token and expiry. After a reload the first poll waits until 5 s have passed since the last request.
+- `spotify:snapshot`: style settings, last playback, last queue and timestamp. Shown immediately on load (up to 1 hour old) so the widget never starts with "Connecting...". The first poll then replaces it.
+
+A third key, `xeSpotifyUpdateCheck`, caches the update check result.
+
+## UI states
+
+`showState()` switches between `loading`, `offline` (with the last error text), `nodevice`, `noauth` (no Client ID or refresh token), `player` and `queue`. When playback is idle but a device exists, the last track is shown as paused and the play button targets that device by `device_id`.
+
+Progress is interpolated locally every 500 ms between polls.
+
+## Update check
+
+Every 30 minutes the widget checks whether the cached result is older than 6 hours, and if so reads the GitHub releases list and looks for tags starting with `XE-Player-for-Spotify-v`. A higher version shows "Update available: vX.Y.Z" in the top right corner.
+
+## Setup flow (end user)
+
+1. Open the GitHub Pages setup page, create a Spotify app, and generate a Client ID and refresh token.
+2. Import the `.icuewidget` in iCUE and paste both values into the widget settings.
+
+## Releasing
+
+1. Bump `version` in `manifest.json` and `WIDGET_VERSION` in `main.js`.
+2. Rebuild `XE-Player-for-Spotify.icuewidget` in the repo root (procedure in the local `BUILD-NOTES.md`; manual ZIP with forward-slash paths and files at the archive root).
+3. Update the README install link and any feature text.
+4. Commit, push, then `gh release create XE-Player-for-Spotify-vX.Y.Z` with the package attached. The tag format matters because the update check parses it.
+5. Release notes: intro with download and setup link, a "What the widget does" section, then one terse line per change for every version back to 1.0.0, newest first.
+6. The `.icuewidget` files are gitignored and live only as release assets.
+
+## Version history
+
+| Version | Change |
+| --- | --- |
+| 1.0.7 | Split view on Medium replaces half mode (one widget instead of two); fewer API calls when idle |
+| 1.0.6 | Escalating backoff when Retry-After is missing |
+| 1.0.5 | Fewer API calls when switching pages quickly; cached view not shown after an error |
+| 1.0.4 | Folders and package renamed to match the widget name |
+| 1.0.3 | Last view shown while the widget reloads after a page switch |
+| 1.0.2 | Update notice in the widget |
+| 1.0.1 | Clickable setup link in settings |
+| 1.0.0 | First public release |
+
+## Known limits
+
+- No live push from Spotify: the display lags by up to one polling interval, and by up to 60 s after a long idle if playback starts on another device (clicking in the widget or switching to the page refreshes at once).
+- Split view needs the Medium size.
+- Only the next 20 queue entries are kept.
+- Premium is required for the playback control endpoints.
