@@ -93,6 +93,10 @@ function ymd(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+function fetchRange() {
+    return [ymd(new Date(Date.now() - DAY_MS)), ymd(new Date(Date.now() + 2 * DAY_MS))];
+}
+
 async function getTournaments() {
     const year = new Date().getFullYear();
     const hit = cacheGet('tours-' + year, 30 * DAY_MS);   // calendar rarely changes: only fetched when missing
@@ -203,6 +207,69 @@ function matchUrl(m, t) {
     return BWF + 'tournament/' + id + '/' + slug + '/results' + (day ? '/' + day : '');
 }
 
+// ── Time zones ────────────────────────────────────────────────────────────────
+// The API gives match times as the tournament's local wall clock with no zone. The venue's zone is
+// looked up from the tournament's location text (city first, then country) and the time is
+// converted to the viewer's local time. An unknown venue leaves the time unchanged.
+const TZ_CITY = [
+    [/vancouver|calgary|edmonton/, 'America/Vancouver'], [/toronto|ottawa|montreal|quebec/, 'America/Toronto'],
+    [/los angeles|san francisco|seattle|fremont/, 'America/Los_Angeles'], [/new york|boston|washington|orlando|miami/, 'America/New_York'],
+    [/chicago|dallas|houston/, 'America/Chicago'],
+    [/perth/, 'Australia/Perth'], [/sydney|melbourne|canberra|hobart/, 'Australia/Sydney'], [/brisbane/, 'Australia/Brisbane'],
+    [/adelaide/, 'Australia/Adelaide'], [/darwin/, 'Australia/Darwin'],
+    [/kuching|kota kinabalu|sabah|sarawak/, 'Asia/Kuching'],
+    [/makassar|bali|denpasar/, 'Asia/Makassar'], [/jayapura|papua/, 'Asia/Jayapura'],
+];
+const TZ_COUNTRY = {
+    china: 'Asia/Shanghai', japan: 'Asia/Tokyo', korea: 'Asia/Seoul', indonesia: 'Asia/Jakarta', malaysia: 'Asia/Kuala_Lumpur',
+    india: 'Asia/Kolkata', thailand: 'Asia/Bangkok', vietnam: 'Asia/Ho_Chi_Minh', singapore: 'Asia/Singapore',
+    philippines: 'Asia/Manila', taiwan: 'Asia/Taipei', 'chinese taipei': 'Asia/Taipei', 'hong kong': 'Asia/Hong_Kong',
+    macau: 'Asia/Macau', macao: 'Asia/Macau', denmark: 'Europe/Copenhagen', germany: 'Europe/Berlin', france: 'Europe/Paris',
+    england: 'Europe/London', scotland: 'Europe/London', wales: 'Europe/London', 'united kingdom': 'Europe/London',
+    uk: 'Europe/London', ireland: 'Europe/Dublin', spain: 'Europe/Madrid', netherlands: 'Europe/Amsterdam',
+    switzerland: 'Europe/Zurich', poland: 'Europe/Warsaw', finland: 'Europe/Helsinki', sweden: 'Europe/Stockholm',
+    norway: 'Europe/Oslo', belgium: 'Europe/Brussels', italy: 'Europe/Rome', austria: 'Europe/Vienna', turkey: 'Europe/Istanbul',
+    turkiye: 'Europe/Istanbul', 'czech republic': 'Europe/Prague', czechia: 'Europe/Prague', hungary: 'Europe/Budapest',
+    portugal: 'Europe/Lisbon', ukraine: 'Europe/Kiev', bulgaria: 'Europe/Sofia', estonia: 'Europe/Tallinn',
+    iceland: 'Atlantic/Reykjavik', 'new zealand': 'Pacific/Auckland', brazil: 'America/Sao_Paulo', mexico: 'America/Mexico_City',
+    canada: 'America/Toronto', usa: 'America/Los_Angeles', 'united states': 'America/Los_Angeles', australia: 'Australia/Sydney',
+    uae: 'Asia/Dubai', 'united arab emirates': 'Asia/Dubai', egypt: 'Africa/Cairo', israel: 'Asia/Jerusalem',
+    kazakhstan: 'Asia/Almaty', pakistan: 'Asia/Karachi', 'sri lanka': 'Asia/Colombo',
+};
+
+function tournamentZone(t) {
+    if (!t) return null;
+    const explicit = [t.timezone, t.time_zone, t.tz].find(z => typeof z === 'string' && z);
+    const text = fold([t.location, t.country, t.tournament_name].filter(Boolean).join(', '));
+    const candidates = explicit ? [explicit] : [];
+    const city = TZ_CITY.find(([re]) => re.test(text));
+    if (city) candidates.push(city[1]);
+    const country = Object.keys(TZ_COUNTRY).sort((a, b) => b.length - a.length)
+        .find(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(text));
+    if (country) candidates.push(TZ_COUNTRY[country]);
+    return candidates.find(z => { try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch (e) { return false; } }) || null;
+}
+
+function zoneOffsetMs(utcMs, tz) {
+    const p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        .formatToParts(new Date(utcMs)).forEach(x => { p[x.type] = x.value; });
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(utcMs / 1000) * 1000;
+}
+
+// "YYYY-MM-DD HH:MM:SS" in zone tz -> same format in the viewer's local time
+function toLocalTime(s, tz) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(s || '');
+    if (!m || !tz) return s;
+    try {
+        const wall = Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6] || 0);
+        let utc = wall - zoneOffsetMs(wall, tz);
+        utc = wall - zoneOffsetMs(utc, tz);   // second pass settles DST edges
+        const d = new Date(utc);
+        return ymd(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+    } catch (e) { return s; }
+}
+
 function normMatch(m, t) {
     const tournamentName = t && t.tournament_name;
     const status = m.match_status === 'Finished' ? 'finished'
@@ -228,7 +295,8 @@ function normMatch(m, t) {
         tournament: tournamentName || m.tournament_name || 'BWF',
         round: [m.discipline, m.round].filter(Boolean).join(' '),
         court: m.court_name || '',
-        time: m.match_time || '',
+        time: toLocalTime(m.match_time || '', tournamentZone(t)),
+        venueTime: !tournamentZone(t),   // zone unknown: time is the venue's own clock, not converted
         status,
         url: matchUrl(m, t),        winner: m.winner || 0,
         retired: m.score_status === 'Retired',
@@ -260,9 +328,10 @@ function showCached() {
         tournaments = tours.data;
         paused = !tournaments.some(t => t.date_start <= tomorrowStr && todayStr <= t.date_end);
         const found = [];
-        tournaments.filter(t => t.date_start <= tomorrowStr && t.date_end >= todayStr).forEach(t => {
-            const start = t.date_start > todayStr ? t.date_start : todayStr;
-            const end = t.date_end < tomorrowStr ? t.date_end : tomorrowStr;
+        const [from, to] = fetchRange();
+        tournaments.filter(t => t.date_start <= to && t.date_end >= from).forEach(t => {
+            const start = t.date_start > from ? t.date_start : from;
+            const end = t.date_end < to ? t.date_end : to;
             const hit = cacheGet('m-' + t.tournament_code + '-' + start + '-' + end, Infinity);
             if (hit) found.push(...hit.data.map(m => normMatch(m, t)));
         });
@@ -407,11 +476,8 @@ async function loadAll(force, fresh) {
             stamp();
             return;
         }
-        const days = 2;  // today + tomorrow
-        const today = new Date();
-        const end = new Date(today);
-        end.setDate(today.getDate() + days - 1);
-        const from = ymd(today), to = ymd(end);
+        // Local today + tomorrow, padded by a day each side: venue times convert across midnight
+        const [from, to] = fetchRange();
         // Tournaments overlapping [from, to]; the range is clipped to each tournament's dates
         const jobs = tournaments
             .filter(t => t.date_start <= to && t.date_end >= from)
@@ -522,9 +588,10 @@ function rowHTML(m, activeNat) {
     const start = new Date(m.time.replace(' ', 'T'));
     const active = !finished && !isNaN(start) && start <= new Date();
     const state = finished ? ' done' : active ? ' active' : ' upcoming';
-    return '<div class="row link' + state + '" data-url="' + esc(m.url) + '" title="Click to copy BWF link">' +
+    const timeText = (finished ? 'Done ' + fmtClock(m.time) : fmtTime(m.time)) + (m.venueTime && m.time ? ' (venue time)' : '');
+    return '<div class="row link' + state + '" data-url="' + esc(m.url) + '" title="Click to copy BWF link' + (m.venueTime ? '. Time zone of the venue unknown: time shown is the local time at the venue' : '') + '">' +
         '<div class="meta">' +
-        '<span class="time">' + esc(finished ? 'Done ' + fmtClock(m.time) : fmtTime(m.time)) + '</span>' +
+        '<span class="time">' + esc(timeText) + '</span>' +
         '<span class="event" title="' + esc(event) + '">' + esc(event) + '</span>' +
         '</div>' +
         sideHTML(m, 0, activeNat) +

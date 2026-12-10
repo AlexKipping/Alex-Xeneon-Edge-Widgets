@@ -14,7 +14,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 Go to releases. Download .icuewidget file. Import in iCUE
 
 - [XE Player for Spotify v1.0.7](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.7)
-- [XE Sports Tracker v1.0.3](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.3)
+- [XE Sports Tracker v1.0.5](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.5)
 - [XE Toolbox Pro v1.0.0](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.0)
 - [XE Weather Pro v1.0.1](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.1)
 
@@ -55,6 +55,8 @@ BWF World Tour matches for today and tomorrow with results, seeds and a national
 The free Parse.bot tier includes 200 credits per month and 5 requests per minute, and each API call costs 1 credit. To stay within that, the widget caches responses and only refreshes automatically from the day before a tournament starts until its last day. Tournaments that have not started yet are fetched at most every 12 hours. The refresh button always fetches new data. The footer shows how many API calls the widget has made this month.
 
 **Refresh optimise** cuts usage further when a nationality is selected. The widget stops refreshing while none of that country's matches are active and refreshes at each match's start time, then at the normal interval while a match is on. If no match is known, it checks again after midnight. It does nothing when the filter is set to All.
+
+Match times are converted from the venue's local time to your own time zone. If the widget cannot work out the venue's time zone, the time is left unconverted and marked "(venue time)".
 
 The data is scraped from bwfbadminton.com, so it is unofficial and shows no live scores.
 
