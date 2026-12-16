@@ -224,3 +224,8 @@
 #sport-f1 .live-tag { animation: none;
 }
 }
+
+@media (max-width: 900px) and (max-height: 400px) and (min-aspect-ratio: 7/4) {
+    #sport-f1 #f1-race-loc, #sport-f1 #f1-race-date,
+    #sport-f1 .message { font-size: 14px; }
+}

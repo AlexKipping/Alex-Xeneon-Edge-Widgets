@@ -1,14 +1,19 @@
 # XE Sports Tracker: documentation
 
-Reference for the widget in `xe-sports-tracker/`. Describes behaviour as of v1.0.6.
+Reference for the widget in `xe-sports-tracker/`. Describes behaviour as of v1.0.7.
 
 ## Overview
 
 Upcoming games, race dates, tournaments and results for F1, Badminton and Handball in one iCUE widget for the Corsair Xeneon Edge. The user switches sport by touch, or the widget rotates to the next enabled sport after a period without input. Each sport can be turned off, and a disabled sport makes no network requests.
 
+Compact, wide layouts use larger match text; lists remain scrollable.
+Badminton and Handball add 1rem of space below the header before the first section label at all sizes. Above 400 CSS pixels in height, cards use 0.9rem gaps. Lists remain scrollable to reach later cards.
+
+Handball crests and fallback initials share a 2.4rem rounded, pale badge with padding. Images keep their original colours and proportions; the light backing improves dark-crest contrast without cropping or recolouring them.
+
 - Manifest id: `com.alex.xe-sports-tracker`, package `XE-Sports-Tracker.icuewidget`
 - Interactive widget, Windows only, iCUE 5.47+, framework 1.4.0+, device type `dashboard_lcd`
-- Permissions (manifest): `jolpi.ca`, `openf1.org`, `api.openf1.org`, `formula1.com`, `githubusercontent.com`, `wikipedia.org`, `wikimedia.org`, `api.parse.bot`, `api-sports.io`, `eurohandball.com`, `r.jina.ai`, `github.com`
+- Permissions (manifest): `jolpi.ca`, `openf1.org`, `api.openf1.org`, `formula1.com`, `githubusercontent.com`, `wikipedia.org`, `wikimedia.org`, `api.parse.bot`, `api-sports.io`, `eurohandball.com`, `r.jina.ai`, `github.com`, `api.github.com`
 - Data sources: F1 from Jolpica and OpenF1 (no key), Badminton from Parse.bot (key), Handball from API-Sports (key)
 
 ## Files
@@ -99,7 +104,7 @@ The handball logo-verdict and Wikipedia logo caches keep the most recent 500 ent
 
 ## Update notice
 
-The update notice links to the matching XE Sports Tracker release.
+The update notice links to the matching XE Sports Tracker release. A cached notice appears immediately on load.
 
 ## Release steps
 
@@ -110,4 +115,5 @@ The update notice links to the matching XE Sports Tracker release.
 
 ## Version history
 
+- 1.0.7: larger text on compact wide layouts, more space below the header and between cards, pale rounded handball crest badges, larger cached update notice shown on load.
 - 1.0.6: bounded image/logo caches, removed dynamic settings evaluation, and linked the update notice to the matching release.

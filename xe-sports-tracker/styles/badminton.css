@@ -1,5 +1,5 @@
 /* Badminton (scoped to #sport-badminton) */
-#sport-badminton main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0.9rem 0.5rem;
+#sport-badminton main { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 0.9rem 0.5rem;
 }
 
 #sport-badminton .section { margin-bottom: 0.6rem;
@@ -18,6 +18,10 @@
 }
 
 #sport-badminton .list { display: flex; flex-direction: column; gap: 0.5rem;
+}
+
+@media (min-height: 401px) {
+    #sport-badminton .list { gap: 0.9rem; }
 }
 
 #sport-badminton .row {
