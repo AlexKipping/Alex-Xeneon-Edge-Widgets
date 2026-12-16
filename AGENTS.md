@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Custom iCUE widgets for the Corsair XENEON EDGE (dashboard_lcd). Each widget is a static web app (HTML, CSS, vanilla JS) that iCUE loads in a Chromium view. There is no build step, bundler, package manager or test suite. Node is not installed on this machine, so JS syntax cannot be checked with `node --check`.
 
@@ -28,7 +28,7 @@ Each widget folder has `index.html`, `manifest.json`, `translation.json`, `scrip
 - Update check: Spotify, Sports Tracker and Weather Pro poll GitHub releases every 6 hours (`scripts/update.js` or inside `main.js`). `WIDGET_VERSION` in that file must equal `version` in `manifest.json`. The release tag prefix is e.g. `XE-Weather-Pro-v`.
 - Respect API rate limits (Parse.bot free tier 200 credits per month, API-Sports 100 requests per day, Spotify polling). Cache responses and read the widget's doc under `documentation/` before touching polling.
 - Manifest ids: `com.alex.xe-weather-pro`, `com.alex.toolbox-pro`, and so on. Changing an id makes iCUE treat the widget as new.
-- Current versions: Spotify 1.0.7, Sports Tracker 1.0.5, Toolbox Pro 1.0.0, Weather Pro 1.0.2.
+- Current versions: Spotify 1.0.8, Sports Tracker 1.0.6, Toolbox Pro 1.0.1, Weather Pro 1.0.3.
 
 ## Workflow rules
 
