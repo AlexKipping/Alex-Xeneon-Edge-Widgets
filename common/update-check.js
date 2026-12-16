@@ -83,15 +83,16 @@ function createWidgetUpdateChecker(config) {
         }
     }
 
-    return { checkForUpdate };
+    return { checkForUpdate, showCachedNotice: () => showNotice(loadCache().latest) };
 }
 
 function startWidgetUpdateCheck(config) {
     const checker = createWidgetUpdateChecker(config);
+    checker.showCachedNotice();
     setTimeout(checker.checkForUpdate, 5000);
     setInterval(checker.checkForUpdate, 30 * 60 * 1000);
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { parseWidgetVersion, isWidgetVersionNewer, findLatestWidgetRelease, widgetReleaseUrl };
+    module.exports = { parseWidgetVersion, isWidgetVersionNewer, findLatestWidgetRelease, widgetReleaseUrl, startWidgetUpdateCheck };
 }

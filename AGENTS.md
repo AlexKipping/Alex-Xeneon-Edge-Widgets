@@ -28,10 +28,12 @@ Each widget folder has `index.html`, `manifest.json`, `translation.json`, `scrip
 - Update check: Spotify, Sports Tracker and Weather Pro poll GitHub releases every 6 hours (`scripts/update.js` or inside `main.js`). `WIDGET_VERSION` in that file must equal `version` in `manifest.json`. The release tag prefix is e.g. `XE-Weather-Pro-v`.
 - Respect API rate limits (Parse.bot free tier 200 credits per month, API-Sports 100 requests per day, Spotify polling). Cache responses and read the widget's doc under `documentation/` before touching polling.
 - Manifest ids: `com.alex.xe-weather-pro`, `com.alex.toolbox-pro`, and so on. Changing an id makes iCUE treat the widget as new.
-- Current versions: Spotify 1.0.8, Sports Tracker 1.0.6, Toolbox Pro 1.0.1, Weather Pro 1.0.3.
+- Current versions: Spotify 1.0.9, Sports Tracker 1.0.7, Toolbox Pro 1.0.1, Weather Pro 1.0.4.
 
 ## Workflow rules
 
+- Design and validate widget layouts at the XENEON EDGE viewport sizes, not arbitrary editor window sizes. Prioritize readable text and balanced spacing over showing every value; hide lower-priority items rather than making them illegible.
+- Reference landscape viewports: Small 840x344, Medium 840x696, Large 1688x696, full width 2536x696. These are documented community test sizes, not an official SDK size guarantee: https://github.com/inerthel-agi/icue-edge-widgets/blob/main/tests/ui-smoke.cjs. The official SDK reference is https://docs.elgato.com/icue/widgets/. Keep layouts responsive and check the actual iCUE viewport when it differs.
 - After any approved change to a widget folder, rebuild that widget's `.icuewidget` in the same turn. Do not wait to be asked. Procedure is in `BUILD-NOTES.md`: a ZIP with the folder contents at the archive root and forward-slash entry paths. Do not use `ZipFile::CreateFromDirectory` on PowerShell 5.1 (it writes backslashes). Check the entry count and that no path contains a backslash. Output names: `XE-Player-for-Spotify`, `XE-Sports-Tracker`, `XE-Toolbox-Pro`, `XE-Weather-Pro` plus `.icuewidget`.
 - Rebuilding is separate from committing, bumping `version` or publishing a release, which need an explicit request.
 - Keep `README.md` and the matching file in `documentation/` in step with behaviour changes. Read `documentation/xe-player-for-spotify.md` before changing the Spotify widget.
