@@ -46,7 +46,7 @@ body {
     position: absolute; top: calc(var(--u) * 1.4); right: calc(var(--u) * 1.8); z-index: 5; max-width: 60%;
     padding: calc(var(--u) * 0.4) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.6);
     font-size: calc(var(--u) * 2.2); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    color: #fff; background: rgba(0, 0, 0, 0.55); pointer-events: none;
+    color: #fff; background: rgba(0, 0, 0, 0.55); cursor: pointer; pointer-events: auto; text-decoration: underline;
 }
 
 /* ---- current weather ---- */

@@ -1,6 +1,6 @@
 # XE Sports Tracker: documentation
 
-Reference for the widget in `xe-sports-tracker/`. Describes behaviour as of v1.0.5.
+Reference for the widget in `xe-sports-tracker/`. Describes behaviour as of v1.0.6.
 
 ## Overview
 
@@ -18,7 +18,8 @@ Upcoming games, race dates, tournaments and results for F1, Badminton and Handba
 | `index.html` | Markup, iCUE property declarations (`x-icue-property` meta tags), settings groups (`x-icue-groups`), one `<section id="sport-<id>">` per sport |
 | `scripts/core.js` | `prop()` (reads iCUE settings, with a fallback for browser previews), `esc()`, and the `Sports` registry |
 | `scripts/app.js` | `Shell`: sport switcher, enable/disable, inactivity rotation, per-sport background media, saved colours |
-| `scripts/update.js` | GitHub release check every 6 hours. `WIDGET_VERSION` must match `version` in `manifest.json` |
+| `scripts/update.js` | Generated standalone updater for the widget package |
+| `../common/update-check.js` | Shared source for all widget update checks |
 | `scripts/sports/f1.js`, `badminton.js`, `handball.js` | One module per sport, each ends with `Sports.register({...})` |
 | `scripts/data/` | Bundled data, for example the EHF club list used for handball logos |
 | `styles/main.css`, `styles/badminton.css`, ... | Shared styles and per-sport styles (badminton rules are scoped to `#sport-badminton`) |
@@ -92,9 +93,21 @@ Because a conversion can move a match across midnight, `fetchRange()` requests y
 - Venue time zones rely on location text matching (see Time zones).
 - Daylight saving is handled by `Intl`, so conversion is correct only if the browser's time zone database is current.
 
+## Cache limits
+
+The handball logo-verdict and Wikipedia logo caches keep the most recent 500 entries each, subject to their existing 30-day and found/missing 30-/7-day lifetimes. F1 Wikipedia thumbnails keep at most 100 entries for 7 days. Eviction affects only cached images and logo lookups; it does not remove match results or API-budget accounting.
+
+## Update notice
+
+The update notice links to the matching XE Sports Tracker release.
+
 ## Release steps
 
-1. Bump `version` in `manifest.json` and `WIDGET_VERSION` in `scripts/update.js`.
-2. Rebuild `XE-Sports-Tracker.icuewidget` per `BUILD-NOTES.md` (files at the archive root, forward-slash paths).
+1. Bump `version` in `manifest.json`.
+2. Run `tools/build-widgets.ps1`. It regenerates the standalone updater scripts from `common/update-check.js` and each widget manifest, then creates the `.icuewidget` ZIP packages with files at the archive root.
 3. Update the README section and the release notes.
-4. `.icuewidget` files are gitignored and attached to the GitHub release.
+4. `.icuewidget` files are gitignored and attached to the GitHub release. Update-check behavior is shared in `common/update-check.js`; change that source rather than editing generated `scripts/update.js` files.
+
+## Version history
+
+- 1.0.6: bounded image/logo caches, removed dynamic settings evaluation, and linked the update notice to the matching release.

@@ -3,13 +3,9 @@
 // Reads an iCUE control value (global variable injected by iCUE), with a fallback for browser previews.
 function prop(name, fallback) {
     try {
-        if (Object.prototype.hasOwnProperty.call(window, name)) {
-            const v = window[name];
-            if (v !== undefined && v !== null && v !== '') return v;
-        }
-        const v2 = Function('return typeof ' + name + ' !== "undefined" ? ' + name + ' : undefined')();
-        if (v2 !== undefined && v2 !== null && v2 !== '') return v2;
-    } catch (e) { /* ignore */ }
+        const value = window[name];
+        if (value !== undefined && value !== null && value !== '') return value;
+    } catch (e) { /* use the default when an iCUE property is unavailable */ }
     return fallback;
 }
 

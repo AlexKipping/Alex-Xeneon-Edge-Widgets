@@ -685,8 +685,7 @@
     }
 
     // Auto-accept privacy if returning from OAuth callback
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.has('clientId') || urlParams.has('error')) {
+    if (sessionStorage.getItem('spotify_oauth_result')) {
       acceptPrivacy();
     }
 
@@ -774,26 +773,38 @@
 
     // ── Check for callback result ─────────────────────────────────
     function checkForResult() {
-      const params = new URLSearchParams(window.location.search);
-      const clientId = params.get('clientId');
-      const refreshToken = params.get('refreshToken');
-      const error = params.get('error');
-      
-      if (error) {
+      const raw = sessionStorage.getItem('spotify_oauth_result');
+      if (!raw) return;
+      sessionStorage.removeItem('spotify_oauth_result');
+
+      let result;
+      try {
+        result = JSON.parse(raw);
+      } catch (e) {
         document.getElementById('authMsg').className = 'msg error';
-        document.getElementById('authMsg').textContent = '❌ ' + decodeURIComponent(error);
+        document.getElementById('authMsg').textContent = '❌ The authorization result could not be read. Please start over.';
         return;
       }
-      
+
+      if (!result || typeof result !== 'object') {
+        document.getElementById('authMsg').className = 'msg error';
+        document.getElementById('authMsg').textContent = '❌ The authorization result could not be read. Please start over.';
+        return;
+      }
+
+      if (result.error) {
+        document.getElementById('authMsg').className = 'msg error';
+        document.getElementById('authMsg').textContent = '❌ ' + result.error;
+        return;
+      }
+
+      const { clientId, refreshToken } = result;
       if (clientId && refreshToken) {
         document.getElementById('resultClientId').textContent = clientId;
         document.getElementById('resultRefreshToken').textContent = refreshToken;
         document.getElementById('step4Card').style.display = 'block';
         document.getElementById('step3Card').style.display = 'none';
         setStepDone(3);
-        
-        // Clean URL
-        window.history.replaceState({}, document.title, window.location.pathname);
       }
     }
 
@@ -813,8 +824,11 @@
       try {
         const verifier = generateCodeVerifier();
         const challenge = await generateCodeChallenge(verifier);
-        
-        localStorage.setItem('spotify_code_verifier', verifier);
+
+        const state = generateCodeVerifier();
+        sessionStorage.setItem('spotify_oauth_verifier', verifier);
+        sessionStorage.setItem('spotify_oauth_state', state);
+        sessionStorage.setItem('spotify_oauth_client_id', clientId);
         localStorage.setItem('spotify_client_id', clientId);
 
         const params = new URLSearchParams({
@@ -830,6 +844,7 @@
           redirect_uri: callbackUrl,
           code_challenge_method: 'S256',
           code_challenge: challenge,
+          state,
         });
 
         window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;

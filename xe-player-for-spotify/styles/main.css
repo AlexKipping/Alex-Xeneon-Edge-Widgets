@@ -368,7 +368,9 @@ body {
   right: 2px;
   font-weight: 700;
   color: var(--active-btn-color);
-  pointer-events: none;
+  cursor: pointer;
+  pointer-events: auto;
+  text-decoration: underline;
   line-height: 1;
 }
 
