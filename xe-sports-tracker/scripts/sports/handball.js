@@ -649,11 +649,46 @@ function renderTournaments() {
 // Verdicts are cached, so each logo is checked once. If the check fails, the image is shown as is.
 const PLACEHOLDER_BYTES = 90381;
 const LOGO_TTL = 30 * 86400000;
-let logoState = {};          // url -> 'ok' | 'none'
+const LOGO_CACHE_MAX_ENTRIES = 500;
+let logoState = Object.create(null); // url -> 'ok' | 'none'
+let logoTimes = Object.create(null); // url -> last checked timestamp
+
+function trimTimedEntries(values, timestamps, maxEntries, isFresh) {
+    const valid = Object.keys(values)
+        .filter(key => Number.isFinite(timestamps[key]) && isFresh(values[key], timestamps[key]))
+        .sort((a, b) => timestamps[a] - timestamps[b]);
+    const keep = new Set(valid.slice(-maxEntries));
+    Object.keys(values).forEach(key => {
+        if (!keep.has(key)) {
+            delete values[key];
+            delete timestamps[key];
+        }
+    });
+}
+
+function saveTimedEntries(storageKey, values, timestamps) {
+    try {
+        const out = Object.create(null);
+        Object.keys(values).forEach(key => { out[key] = [values[key], timestamps[key]]; });
+        localStorage.setItem(storageKey, JSON.stringify(out));
+    } catch (e) { /* storage unavailable */ }
+}
+
 try {
     const raw = JSON.parse(localStorage.getItem('hb:logos') || '{}');
-    Object.keys(raw).forEach(u => { if (Date.now() - raw[u][1] < LOGO_TTL) logoState[u] = raw[u][0]; });
-} catch (e) { logoState = {}; }
+    const cachedCount = Object.keys(raw).length;
+    Object.keys(raw).forEach(u => {
+        const entry = raw[u];
+        if (!Array.isArray(entry) || (entry[0] !== 'ok' && entry[0] !== 'none')) return;
+        const ts = Number(entry[1]);
+        if (Number.isFinite(ts) && Date.now() - ts < LOGO_TTL) {
+            logoState[u] = entry[0];
+            logoTimes[u] = ts;
+        }
+    });
+    trimTimedEntries(logoState, logoTimes, LOGO_CACHE_MAX_ENTRIES, (value, ts) => Date.now() - ts < LOGO_TTL);
+    if (Object.keys(logoState).length < cachedCount) saveTimedEntries('hb:logos', logoState, logoTimes);
+} catch (e) { logoState = Object.create(null); logoTimes = Object.create(null); }
 const logoChecking = new Set();
 
 async function checkLogos(urls) {
@@ -670,15 +705,13 @@ async function checkLogos(urls) {
                 if (res.status === 404 || len === PLACEHOLDER_BYTES) verdict = 'none';
             } catch (e) { /* cannot tell: show the image */ }
             logoState[u] = verdict;
+            logoTimes[u] = Date.now();
             logoChecking.delete(u);
             if (verdict === 'none') changed = true;
         }));
     }
-    try {
-        const out = {};
-        Object.keys(logoState).forEach(u => { out[u] = [logoState[u], Date.now()]; });
-        localStorage.setItem('hb:logos', JSON.stringify(out));
-    } catch (e) { /* ignore */ }
+    trimTimedEntries(logoState, logoTimes, LOGO_CACHE_MAX_ENTRIES, (value, ts) => Date.now() - ts < LOGO_TTL);
+    saveTimedEntries('hb:logos', logoState, logoTimes);
     if (changed) render();
 }
 
@@ -751,15 +784,23 @@ function ehfLogoFor(g, side) {
 // team, cached (found for 30 days, not found for 7). Wikipedia needs no key and does not touch the API budget.
 const WIKI_TTL = 30 * 86400000;
 const WIKI_MISS_TTL = 7 * 86400000;
-let wikiLogos = {};          // team id -> image url, or '' when none was found
-let wikiTimes = {};          // team id -> time of the lookup
+const WIKI_CACHE_MAX_ENTRIES = 500;
+let wikiLogos = Object.create(null); // team id -> image url, or '' when none was found
+let wikiTimes = Object.create(null); // team id -> time of the lookup
 try {
     const raw = JSON.parse(localStorage.getItem('hb:wiki') || '{}');
+    const cachedCount = Object.keys(raw).length;
     Object.keys(raw).forEach(id => {
-        const [url, ts] = raw[id];
+        const entry = raw[id];
+        if (!Array.isArray(entry) || typeof entry[0] !== 'string') return;
+        const [url, ts] = entry;
+        if (!Number.isFinite(ts)) return;
         if (Date.now() - ts < (url ? WIKI_TTL : WIKI_MISS_TTL)) { wikiLogos[id] = url; wikiTimes[id] = ts; }
     });
-} catch (e) { wikiLogos = {}; wikiTimes = {}; }
+    trimTimedEntries(wikiLogos, wikiTimes, WIKI_CACHE_MAX_ENTRIES,
+        (url, ts) => Date.now() - ts < (url ? WIKI_TTL : WIKI_MISS_TTL));
+    if (Object.keys(wikiLogos).length < cachedCount) saveTimedEntries('hb:wiki', wikiLogos, wikiTimes);
+} catch (e) { wikiLogos = Object.create(null); wikiTimes = Object.create(null); }
 const wikiBusy = new Set();
 const FILLER = ['handball', 'club', 'team', 'women', 'national', 'handbold', 'hk', 'sc', 'fc'];
 
@@ -825,11 +866,9 @@ async function findWikiLogos(list) {
         await new Promise(r => setTimeout(r, 500));
     }
     batch.forEach(s => wikiBusy.delete(s.id));
-    try {
-        const out = {};
-        Object.keys(wikiLogos).forEach(id => { out[id] = [wikiLogos[id], wikiTimes[id]]; });
-        localStorage.setItem('hb:wiki', JSON.stringify(out));
-    } catch (e) { /* ignore */ }
+    trimTimedEntries(wikiLogos, wikiTimes, WIKI_CACHE_MAX_ENTRIES,
+        (url, ts) => Date.now() - ts < (url ? WIKI_TTL : WIKI_MISS_TTL));
+    saveTimedEntries('hb:wiki', wikiLogos, wikiTimes);
     if (changed) render();
 }
 

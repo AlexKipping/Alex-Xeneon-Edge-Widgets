@@ -646,27 +646,84 @@ if (typeof ResizeObserver !== 'undefined') {
 /* ---------------- Pictures (Wikipedia thumbnails) ---------------- */
 
 const PIC_TTL = 7 * 24 * 3600 * 1000;
-const picMem = {};
+const PIC_CACHE_MAX_ENTRIES = 100;
+const picMem = new Map();
 
 function wikiTitle(url) {
     try { return new URL(url).pathname.split('/').pop(); } catch (e) { return null; }
 }
 
 function picCacheGet(title) {
-    if (picMem[title] !== undefined) return picMem[title];
+    const now = Date.now();
+    const memoryEntry = picMem.get(title);
+    if (memoryEntry) {
+        if (now - memoryEntry.t < PIC_TTL) {
+            picMem.delete(title);
+            picMem.set(title, memoryEntry);
+            return memoryEntry.u;
+        }
+        picMem.delete(title);
+    }
     try {
-        const raw = localStorage.getItem('f1pic:' + title);
+        const key = 'f1pic:' + title;
+        const raw = localStorage.getItem(key);
         if (raw) {
             const o = JSON.parse(raw);
-            if (Date.now() - o.t < PIC_TTL) return (picMem[title] = o.u);
+            if (o && Number.isFinite(o.t) && now - o.t < PIC_TTL &&
+                (o.u === null || typeof o.u === 'string')) {
+                rememberPic(title, o.u, o.t);
+                return o.u;
+            }
+            localStorage.removeItem(key);
         }
     } catch (e) { /* storage unavailable */ }
     return undefined;
 }
 
+function rememberPic(title, url, timestamp) {
+    picMem.delete(title);
+    picMem.set(title, { u: url, t: timestamp });
+    while (picMem.size > PIC_CACHE_MAX_ENTRIES) picMem.delete(picMem.keys().next().value);
+}
+
+function prunePicCache() {
+    const keys = [];
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('f1pic:')) keys.push(key);
+        }
+        const entries = [];
+        const now = Date.now();
+        keys.forEach(key => {
+            try {
+                const entry = JSON.parse(localStorage.getItem(key));
+                if (!entry || !Number.isFinite(entry.t) || now - entry.t >= PIC_TTL ||
+                    (entry.u !== null && typeof entry.u !== 'string')) {
+                    localStorage.removeItem(key);
+                } else {
+                    entries.push({ key, timestamp: entry.t });
+                }
+            } catch (e) {
+                localStorage.removeItem(key);
+            }
+        });
+        entries.sort((a, b) => a.timestamp - b.timestamp);
+        entries.slice(0, Math.max(0, entries.length - PIC_CACHE_MAX_ENTRIES))
+            .forEach(entry => localStorage.removeItem(entry.key));
+    } catch (e) { /* storage unavailable */ }
+}
+
+prunePicCache();
+
 function picCacheSet(title, url) {
-    picMem[title] = url;
-    try { localStorage.setItem('f1pic:' + title, JSON.stringify({ u: url, t: Date.now() })); } catch (e) { /* ignore */ }
+    const timestamp = Date.now();
+    rememberPic(title, url, timestamp);
+    try {
+        prunePicCache();
+        localStorage.setItem('f1pic:' + title, JSON.stringify({ u: url, t: timestamp }));
+        prunePicCache();
+    } catch (e) { /* ignore */ }
 }
 
 async function fetchPic(title) {
