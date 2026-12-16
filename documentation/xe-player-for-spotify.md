@@ -1,6 +1,6 @@
 # XE Player for Spotify: documentation
 
-Reference for the widget in `xe-player-for-spotify/`. Describes behaviour as of v1.0.8.
+Reference for the widget in `xe-player-for-spotify/`. Describes behaviour as of v1.0.9.
 
 ## Overview
 
@@ -9,7 +9,7 @@ Unofficial Spotify player and queue for the Corsair Xeneon Edge. Requires Spotif
 - Manifest id: `com.alex.spotify`, package `XE-Player-for-Spotify.icuewidget`
 - Interactive widget, Windows only, iCUE 5.47+, framework 1.4.0+
 - Supported sizes: small and medium (the manifest lists no others)
-- Permissions: `api.spotify.com`, `accounts.spotify.com`, `scdn.co` (cover art), `api.github.com` (update check)
+- Permissions: `api.spotify.com`, `accounts.spotify.com`, `scdn.co` (cover art), `github.com` and `api.github.com` (update check)
 
 ## Files
 
@@ -104,7 +104,7 @@ Progress is interpolated locally every 500 ms between polls.
 
 ## Update check
 
-Every 30 minutes the widget checks whether the cached result is older than 6 hours, and if so reads the GitHub releases list and looks for tags starting with `XE-Player-for-Spotify-v`. A higher version shows a clickable "Update available: vX.Y.Z" link in the top right corner, pointing to that Spotify widget release.
+Every 30 minutes the widget checks whether the cached result is older than 6 hours, and if so reads the GitHub releases list and looks for tags starting with `XE-Player-for-Spotify-v`. A higher version shows an "Update available: vX.Y.Z" notice in the top right corner, linked to that Spotify widget release. A cached notice appears immediately on load.
 
 ## Setup flow (end user)
 
@@ -124,6 +124,7 @@ Every 30 minutes the widget checks whether the cached result is older than 6 hou
 
 | Version | Change |
 | --- | --- |
+| 1.0.9 | Larger update notice that appears from cache on load; `github.com` permission added |
 | 1.0.8 | OAuth state validation and callback data moved out of the URL; updater links to the matching release |
 | 1.0.7 | Split view on Medium replaces half mode (one widget instead of two); fewer API calls when idle; idle polling capped at 5 s so playback is detected quickly |
 | 1.0.6 | Escalating backoff when Retry-After is missing |
