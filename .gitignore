@@ -1,3 +1,4 @@
 *.icuewidget
 node_modules/
 BUILD-NOTES.md
+notes.txt
