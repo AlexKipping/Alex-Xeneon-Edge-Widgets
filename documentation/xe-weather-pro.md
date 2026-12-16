@@ -1,6 +1,6 @@
 # XE Weather Pro: documentation
 
-Reference for the widget in `xe-weather-pro/`. Describes behaviour as of v1.0.2.
+Reference for the widget in `xe-weather-pro/`. Describes behaviour as of v1.0.3.
 
 ## Overview
 
@@ -19,7 +19,8 @@ A clock and live weather for the Corsair Xeneon Edge, with an animated canvas sc
 | `scripts/weather.js` | `prop()` (reads iCUE settings, with a fallback for browser previews), `Weather`: geocoding, fetch, cache, `derive()` (scene values, day/night, moon phase) and `moonShape()` |
 | `scripts/scene.js` | `Scene`: canvas animation (sky, stars, sun, moon, clouds, fog, rain, snow, glass droplets, lightning) |
 | `scripts/app.js` | `App`: clock, SVG icons, telemetry tiles, hourly strip, layout, settings handling, refresh timers |
-| `scripts/update.js` | GitHub release check every 6 hours. `WIDGET_VERSION` must match `version` in `manifest.json` |
+| `scripts/update.js` | Generated standalone updater for the widget package |
+| `../common/update-check.js` | Shared source for all widget update checks |
 | `styles/main.css` | Layout and styling |
 | `resources/icon.svg` | Preview icon |
 | `translation.json` | Setting labels |
@@ -67,18 +68,19 @@ The scene animates `moonF` as a circular value: `step()` moves it the short way 
 
 ## Update notice
 
-`update.js` reads the public GitHub release list every 6 hours and shows "Update available" when a release tagged `XE-Weather-Pro-v<newer version>` exists. Keep the tag format, because the check matches on that prefix.
+The shared updater reads the public GitHub release list every 6 hours and shows a clickable "Update available" link when a release tagged `XE-Weather-Pro-v<newer version>` exists. The link opens that Weather widget release, and the current version comes from `manifest.json`.
 
 ## Release steps
 
-1. Bump `version` in `manifest.json` and `WIDGET_VERSION` in `scripts/update.js`.
-2. Rebuild `XE-Weather-Pro.icuewidget` per `BUILD-NOTES.md` (files at the archive root, forward-slash paths).
+1. Bump `version` in `manifest.json`.
+2. Run `tools/build-widgets.ps1`. It regenerates the standalone updater scripts from `common/update-check.js` and each widget manifest, then creates the `.icuewidget` ZIP packages with files at the archive root.
 3. Update the README install link and widget section, and this file.
 4. Commit and push, then create the release `XE-Weather-Pro-v<version>` with the package attached. Notes contain "What the widget does" and a terse changelog back to 1.0.0.
-5. The `.icuewidget` files are gitignored and attached to the release. Delete the previous release and its tag afterwards (`gh release delete <tag> --yes --cleanup-tag`), so only the newest version stays. `gh` is at `C:\Program Files\GitHub CLI\gh.exe`.
+5. The `.icuewidget` files are gitignored and attached to the release. Update-check behavior is shared in `common/update-check.js`; change that source rather than editing generated `scripts/update.js` files. Delete the previous release and its tag afterwards (`gh release delete <tag> --yes --cleanup-tag`), so only the newest version stays.
 
 ## Version history
 
+- 1.0.3: updater links to the matching release; removed dynamic function evaluation from the settings helper.
 - 1.0.2: moon follows the real phase (scene and night icons), mirrored in the southern hemisphere, moon phase preview setting.
 - 1.0.1: update notice, calmer rain, default speed 60%, no flash on setting changes.
 - 1.0.0: first release.

@@ -13,12 +13,16 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 
 Go to releases. Download .icuewidget file. Import in iCUE
 
-- [XE Player for Spotify v1.0.7](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.7)
-- [XE Sports Tracker v1.0.5](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.5)
-- [XE Toolbox Pro v1.0.0](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.0)
-- [XE Weather Pro v1.0.2](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.2)
+- [XE Player for Spotify v1.0.8](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.8)
+- [XE Sports Tracker v1.0.6](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.6)
+- [XE Toolbox Pro v1.0.1](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.1)
+- [XE Weather Pro v1.0.3](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.3)
 
-XE Player for Spotify, XE Sports Tracker and XE Weather Pro check GitHub every 6 hours and show a notice in the widget when a newer release is available.
+XE Player for Spotify, XE Sports Tracker and XE Weather Pro check GitHub every 6 hours and link the update notice to that widget's matching release.
+
+## Build packages
+
+Run `tools/build-widgets.ps1` to regenerate the standalone updater scripts and build all four `.icuewidget` packages in the repository root. The packages keep `manifest.json` at the archive root and use forward-slash entry paths. Update-check logic lives in `common/update-check.js`; do not edit the generated `scripts/update.js` copies. With Node.js installed, run `node tools/test-update-check.js` to check version comparison and release filtering.
 
 ## XE Player for Spotify setup
 
@@ -34,6 +38,8 @@ The widget is based on [Cxeify](https://github.com/AlexSch95/cxeify-widget) by A
 ## XE Toolbox Pro
 
 Needs no account or key. The currency converter uses live rates from er-api.com. The energy prices tool reads public day-ahead price feeds for Denmark, Sweden, Norway, Germany, Austria, the Netherlands, Finland, Spain and the UK, so only those domains are listed in the manifest permissions.
+
+Full details are in [documentation/xe-toolbox-pro.md](documentation/xe-toolbox-pro.md).
 
 ## XE Sports Tracker
 

@@ -63,7 +63,7 @@ header {
     font-size: 11px; line-height: 1.4; white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis;
     color: #fff; background: rgba(0, 0, 0, 0.55);
-    pointer-events: none;
+    cursor: pointer; pointer-events: auto; text-decoration: underline;
 }
 
 #sport-tabs { display: flex; gap: clamp(10px, 2vw, 28px); min-width: 0; }

@@ -1,6 +1,6 @@
 # XE Player for Spotify: documentation
 
-Reference for the widget in `xe-player-for-spotify/`. Describes behaviour as of v1.0.7.
+Reference for the widget in `xe-player-for-spotify/`. Describes behaviour as of v1.0.8.
 
 ## Overview
 
@@ -16,13 +16,15 @@ Unofficial Spotify player and queue for the Corsair Xeneon Edge. Requires Spotif
 | File | Role |
 | --- | --- |
 | `index.html` | Markup, iCUE property declarations (`x-icue-property` meta tags), settings groups, iCUE event hooks |
-| `scripts/main.js` | All logic: settings, token handling, Spotify API calls, polling, UI state, controls, snapshot, update check |
+| `scripts/main.js` | Settings, token handling, Spotify API calls, polling, UI state, controls and snapshot |
+| `scripts/update.js` | Generated standalone updater for the widget package |
+| `../common/update-check.js` | Shared source for all widget update checks |
 | `styles/main.css` | Layouts per size, split view, preview mode, bundled fonts (Oswald, Roboto 200) |
 | `translation.json` | Setting labels |
 | `manifest.json` | Widget metadata, version, permissions |
 | `docs/xe-player-for-spotify/` | GitHub Pages setup page that creates the Client ID and refresh token (`index.html`, `callback.html`) |
 
-`WIDGET_VERSION` in `main.js` must match `version` in `manifest.json`. The update check compares it to GitHub release tags.
+The OAuth setup uses PKCE plus a per-login random `state` value, checked by the callback. The verifier and temporary authorization result stay in tab-scoped `sessionStorage`; the callback removes the authorization code from the address bar and returns the refresh token without putting it in a URL. The Client ID remains saved in the setup page for convenience; it is not a secret.
 
 ## Sizes and layouts
 
@@ -102,7 +104,7 @@ Progress is interpolated locally every 500 ms between polls.
 
 ## Update check
 
-Every 30 minutes the widget checks whether the cached result is older than 6 hours, and if so reads the GitHub releases list and looks for tags starting with `XE-Player-for-Spotify-v`. A higher version shows "Update available: vX.Y.Z" in the top right corner.
+Every 30 minutes the widget checks whether the cached result is older than 6 hours, and if so reads the GitHub releases list and looks for tags starting with `XE-Player-for-Spotify-v`. A higher version shows a clickable "Update available: vX.Y.Z" link in the top right corner, pointing to that Spotify widget release.
 
 ## Setup flow (end user)
 
@@ -111,17 +113,18 @@ Every 30 minutes the widget checks whether the cached result is older than 6 hou
 
 ## Releasing
 
-1. Bump `version` in `manifest.json` and `WIDGET_VERSION` in `main.js`.
-2. Rebuild `XE-Player-for-Spotify.icuewidget` in the repo root (procedure in the local `BUILD-NOTES.md`; manual ZIP with forward-slash paths and files at the archive root).
+1. Bump `version` in `manifest.json`.
+2. Run `tools/build-widgets.ps1`. It regenerates the standalone updater scripts from `common/update-check.js` and each widget manifest, then creates the `.icuewidget` ZIP packages with files at the archive root.
 3. Update the README install link and any feature text.
 4. Commit, push, then `gh release create XE-Player-for-Spotify-vX.Y.Z` with the package attached. The tag format matters because the update check parses it.
 5. Release notes: intro with download and setup link, a "What the widget does" section, then one terse line per change for every version back to 1.0.0, newest first.
-6. The `.icuewidget` files are gitignored and live only as release assets.
+6. The `.icuewidget` files are gitignored and live only as release assets. Update-check behavior is shared in `common/update-check.js`; change that source rather than editing generated `scripts/update.js` files.
 
 ## Version history
 
 | Version | Change |
 | --- | --- |
+| 1.0.8 | OAuth state validation and callback data moved out of the URL; updater links to the matching release |
 | 1.0.7 | Split view on Medium replaces half mode (one widget instead of two); fewer API calls when idle; idle polling capped at 5 s so playback is detected quickly |
 | 1.0.6 | Escalating backoff when Retry-After is missing |
 | 1.0.5 | Fewer API calls when switching pages quickly; cached view not shown after an error |
