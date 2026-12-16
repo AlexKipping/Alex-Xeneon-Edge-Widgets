@@ -13,12 +13,12 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 
 Go to releases. Download .icuewidget file. Import in iCUE
 
-- [XE Player for Spotify v1.0.8](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.8)
-- [XE Sports Tracker v1.0.6](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.6)
+- [XE Player for Spotify v1.0.9](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.9)
+- [XE Sports Tracker v1.0.7](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.7)
 - [XE Toolbox Pro v1.0.1](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.1)
-- [XE Weather Pro v1.0.3](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.3)
+- [XE Weather Pro v1.0.4](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.4)
 
-XE Player for Spotify, XE Sports Tracker and XE Weather Pro check GitHub every 6 hours and link the update notice to that widget's matching release.
+XE Player for Spotify, XE Sports Tracker and XE Weather Pro check GitHub every 6 hours and link the update notice to that widget's matching release. Cached notices appear as soon as the widget loads.
 
 ## Build packages
 
@@ -44,6 +44,8 @@ Full details are in [documentation/xe-toolbox-pro.md](documentation/xe-toolbox-p
 ## XE Sports Tracker
 
 Shows information about upcoming games and tournaments for F1, Badminton and Handball in one widget, with results once they are in. Switch sport by touch, or let it rotate to the next enabled sport after a period without input. Each sport can be turned on or off in the settings. A disabled sport makes no network requests.
+
+On compact, wide layouts, match details use larger text; scroll to see more results. Match sections have space below the header at both small and medium sizes.
 
 The [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-sports-tracker/) walks through creating the Parse.bot and API-Sports accounts and can test each key.
 
@@ -72,13 +74,19 @@ Handball matches for today and tomorrow with final results, plus a list of the c
 
 The free plan allows 100 requests per day. One request returns every game on a date, so a refresh costs one request for today, and tomorrow is only fetched again every 6 hours. Responses are cached, and automatic refreshing pauses when about 10 requests remain for the day. The refresh button can still use the rest. The footer shows the number of requests made today. There are no live scores, only the match status and the final result.
 
-Team logos come from a bundled snapshot of the club list on eurohandball.com, then API-Sports, then Wikipedia. It is not an official EHF API.
+Team logos come from a bundled snapshot of the club list on eurohandball.com, then API-Sports, then Wikipedia. Crests and fallback initials use matching rounded, pale badge backgrounds for consistent contrast against the cards. It is not an official EHF API.
 
 ## XE Weather Pro
 
-Needs no account or key. Weather comes from [Open-Meteo](https://open-meteo.com), so only open-meteo.com (and github.com for the update notice) are listed in the manifest permissions. The widget is display only and supports the Quarter and Medium sizes.
+Needs no account or key. Weather comes from [Open-Meteo](https://open-meteo.com); the manifest also permits GitHub for update notices. The widget is display only and supports the Quarter and Medium sizes.
 
 1. Import the widget in iCUE.
 2. Enter your city, or `latitude,longitude`, in the **Location** setting. The default is Copenhagen.
 
-The scene behind the clock follows the live conditions: cloud cover, rain, snow, fog, wind, lightning, and the sun, moon and stars at local sunrise and sunset. The moon shows the real phase for today's date, mirrored in the southern hemisphere. Each telemetry value (feels like, high and low, wind, humidity, pressure, precipitation, cloud cover, visibility, UV index, sunrise and sunset) can be turned on or off, as can the telemetry icons and the hourly forecast. Animation quality, intensity and speed are adjustable, and **Weather preview**, **Time of day preview** and **Moon phase preview** show any scene without waiting for the weather. The last result is cached and shown while a refresh runs. Weather data may be delayed or unavailable.
+**Clock shows the location time zone** changes the clock and date from your PC's time zone to the weather city's time zone. If both use the same time zone, the displayed time stays the same. Forecast hours always use the weather location's time zone.
+
+The scene behind the clock follows the live conditions: cloud cover, rain, snow, fog, wind, lightning, and the sun, moon and stars at local sunrise and sunset. The moon shows the real phase for today's date, mirrored in the southern hemisphere. Use the ten **Telemetry** dropdowns to choose and order readings. Select **None** to leave a slot empty. The telemetry icons and the hourly and daily forecasts have separate switches. Animation quality, intensity and speed are adjustable, and **Weather preview**, **Time of day preview** and **Moon phase preview** show any scene without waiting for the weather. The last result is cached and shown while a refresh runs. Weather data may be delayed or unavailable.
+
+The tile-free layout keeps the large clock as a main feature. Telemetry slots 1–5 default to Hi / Lo, Precip, UV index, Sunrise and Sunset, in that order. Slots 6–10 default to None. The dropdowns replace the old telemetry switches, so previous switch selections do not carry over. Small (840x344) places the clock, current conditions and compact telemetry on the left, with six grouped forecast hours and a compact four-day outlook on the right. Medium (840x696) keeps the clock at the top left and emphasizes an enlarged, right-aligned current temperature, with the condition description aligned with the date. The full-width Telemetry section beneath them has its own heading and divider, uses tighter spacing for one row, and wraps after five readings, with wrapped rows starting from the left. The Telemetry section, six forecast hours and a compact six-day outlook stack together at the bottom, with any free space left beneath the date instead of inside the Telemetry section. Each day's forecast is centered within its column on both sizes.
+
+The hourly forecast starts at the next full hour and advances on the first clock tick after the weather location's hour changes. When **Precip** is selected in any telemetry slot, both forecasts show rain chances, including 0% and low probabilities; unavailable values show `--`. Daily forecasts start tomorrow and also show the weekday, condition icon and high/low. Small shows up to six selected telemetry values; medium adds rows as space permits. Fewer details or forecast hours are shown when space is insufficient, and forecasts never extend beyond the available data. Daily data comes from the same weather request, without additional polling.

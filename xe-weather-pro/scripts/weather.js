@@ -90,8 +90,8 @@ const Weather = (() => {
             latitude: place.lat, longitude: place.lon,
             current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,is_day',
             hourly: 'temperature_2m,weather_code,precipitation_probability,visibility,uv_index',
-            daily: 'temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max',
-            forecast_days: 3, timezone: 'auto',
+            daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max',
+            forecast_days: 7, timezone: 'auto',
             temperature_unit: opts.imperial ? 'fahrenheit' : 'celsius',
             wind_speed_unit: opts.windUnit,
             precipitation_unit: opts.imperial ? 'inch' : 'mm'

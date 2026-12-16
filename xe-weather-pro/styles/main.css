@@ -4,6 +4,9 @@
     --accent: #7cc0ff;
     --text-sub: rgba(255, 255, 255, 0.68);
     --font-stack: "Bahnschrift", "Segoe UI", "Arial Narrow", Arial, sans-serif;
+    --clock-size: clamp(100px, 17.15vw, 144px);
+    --temp-size: clamp(96px, 15.25vw, 128px);
+    --forecast-days: 5;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,94 +27,176 @@ body {
 }
 
 #ui {
-    position: absolute; inset: 0; padding: calc(var(--u) * 3.4) calc(var(--u) * 4);
-    display: grid; gap: calc(var(--u) * 2.4);
+    position: absolute; inset: 0; padding: 24px;
+    display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "clock now" "side side"; gap: 16px 24px;
     text-shadow: 0 calc(var(--u) * 0.2) calc(var(--u) * 1.2) rgba(0, 0, 0, 0.45);
     overflow: hidden;
 }
 
 /* ---- clock ---- */
-#clockBox { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-#loc { font-size: calc(var(--u) * 3.2); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 700; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#clockBox { grid-area: clock; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+#loc { font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 700; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #loc:empty { display: none; }
 #time { display: flex; align-items: baseline; white-space: nowrap; font-weight: 300; line-height: 1; margin: calc(var(--u) * 0.4) 0; }
-#hm { font-size: calc(var(--u) * 21); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-#sec { font-size: calc(var(--u) * 7); color: var(--text-sub); margin-left: calc(var(--u) * 0.8); font-variant-numeric: tabular-nums; }
-#ampm { font-size: calc(var(--u) * 5); color: var(--text-sub); margin-left: calc(var(--u) * 1); font-weight: 600; }
-#date { font-size: calc(var(--u) * 4); color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
+#hm { font-size: var(--clock-size); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+#sec { font-size: 28px; color: var(--text-sub); margin-left: 6px; font-variant-numeric: tabular-nums; }
+#ampm { font-size: 22px; color: var(--text-sub); margin-left: 6px; font-weight: 600; }
+#ampm:empty { display: none; }
+#date { font-size: 22px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
 #clockBox.hide-sec #sec, #clockBox.hide-time #time, #clockBox.hide-date #date { display: none; }
 
 /* ---- update notice (shown when a newer GitHub release exists) ---- */
 #update-notice {
     position: absolute; top: calc(var(--u) * 1.4); right: calc(var(--u) * 1.8); z-index: 5; max-width: 60%;
     padding: calc(var(--u) * 0.4) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.6);
-    font-size: calc(var(--u) * 2.2); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: clamp(11px, calc(var(--u) * 5), 24px); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     color: #fff; background: rgba(0, 0, 0, 0.55); cursor: pointer; pointer-events: auto; text-decoration: underline;
 }
 
 /* ---- current weather ---- */
-#nowBox { display: flex; align-items: center; gap: calc(var(--u) * 2.5); min-width: 0; }
-#icon { width: calc(var(--u) * 20); height: calc(var(--u) * 20); flex: none; filter: drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.35)); }
+#nowBox { grid-area: now; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+#current { display: flex; align-items: center; gap: 16px; min-width: 0; }
+#icon { width: 80px; height: 80px; flex: none; filter: drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.35)); }
 #icon svg { width: 100%; height: 100%; display: block; }
 #nowBox.hide-icon #icon { display: none; }
 #tempWrap { min-width: 0; }
-#temp { font-size: calc(var(--u) * 19); font-weight: 300; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-#cond { font-size: calc(var(--u) * 4.2); color: var(--text-sub); margin-top: calc(var(--u) * 0.8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#temp { font-size: var(--temp-size); font-weight: 300; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+#cond { font-size: 22px; color: var(--text-sub); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #cond:empty { display: none; }
 
-/* ---- telemetry chips ---- */
-#side { display: flex; flex-direction: column; gap: calc(var(--u) * 2.4); min-width: 0; min-height: 0; justify-content: flex-end; }
-#chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 20), 1fr)); gap: calc(var(--u) * 1.2); }
+/* ---- inline current-weather details ---- */
+#telemetryPanel { min-width: 0; margin-top: 10px; }
+#chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: flex-start; gap: 6px 16px; }
 .chip {
-    position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 0.3); min-width: 0;
-    background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: calc(var(--u) * 1.6);
-    padding: calc(var(--u) * 1.3) calc(var(--u) * 1.8);
+    display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0;
 }
-.chip .k { font-size: calc(var(--u) * 2.1); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chip.hasci .k { padding-right: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.9); letter-spacing: 0.05em; }
-.chip .v { font-size: calc(var(--u) * 4.3); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip .k { font-size: 13px; color: var(--text-sub); }
+.chip .v { min-width: 0; font-size: 26px; line-height: 1.1; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chip .v small { font-size: 0.55em; font-weight: 400; color: var(--text-sub); }
-.chip .ci { position: absolute; right: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); width: calc(var(--u) * 3); height: calc(var(--u) * 3); color: var(--accent); opacity: 0.9; }
-.warrow { position: absolute; right: calc(var(--u) * 1.5); bottom: calc(var(--u) * 1.3); width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); color: var(--accent); }
+.chip.hasci { flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; }
+.chip.hasci .k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chip .ci { order: -1; width: 22px; height: 22px; flex: none; color: var(--accent); }
 
-/* ---- hourly strip ---- */
-#hourly { display: flex; gap: calc(var(--u) * 0.6); }
-.hour { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.2); padding: calc(var(--u) * 1) 0; border-radius: calc(var(--u) * 1.6); background: rgba(0, 0, 0, 0.18); }
-.hour:first-child { background: rgba(255, 255, 255, 0.12); }
-.hour .ht { font-size: calc(var(--u) * 2.4); color: var(--text-sub); letter-spacing: 0.06em; text-transform: uppercase; }
-.hour .hi { width: calc(var(--u) * 7.5); height: calc(var(--u) * 7.5); }
-.hour .hi svg { width: 100%; height: 100%; display: block; }
-.hour .hv { font-size: calc(var(--u) * 3.6); font-weight: 600; }
-.hour .hp { font-size: calc(var(--u) * 2.1); color: var(--accent); min-height: 1em; }
+/* ---- grouped forecasts ---- */
+#side { grid-area: side; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+#telemetryPanel, #hourlyPanel, #dailyPanel { border-top: 1px solid rgba(255, 255, 255, 0.18); padding-top: 12px; }
+#dailyPanel { margin-top: auto; }
+#telemetryTitle, #side h2 { margin-bottom: 8px; font-size: 16px; line-height: 1.2; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-sub); }
+#hourly { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 12px; }
+.hour { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hour .ht { font-size: 20px; line-height: 1.1; color: var(--text-sub); text-transform: uppercase; }
+.hour .hi { width: 32px; height: 32px; }
+.hour .hv { font-size: 32px; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hour .hp { font-size: 14px; line-height: 1.1; color: var(--accent); min-height: 1em; }
+.hour .hi svg, .day .di svg { display: block; width: 100%; height: 100%; }
+#daily { display: grid; grid-template-columns: repeat(var(--forecast-days), minmax(0, 1fr)); gap: 12px; }
+#daily .day:nth-child(n+6) { display: none; }
+/* Equal outer columns center the icon/label group independently of the temperatures. */
+.day { display: grid; grid-template-columns: minmax(0, 1fr) 32px max-content minmax(0, 1fr); align-content: start; gap: 2px 6px; min-width: 0; }
+.day .di { grid-area: 1 / 2 / 3 / 3; width: 32px; height: 32px; align-self: center; }
+.day .dt { grid-area: 1 / 3; font-size: 16px; line-height: 1.1; }
+.day .dp { grid-area: 2 / 3; font-size: 14px; line-height: 1.1; color: var(--accent); }
+.day .dv { grid-area: 3 / 1 / 4 / -1; min-width: 0; text-align: center; font-size: 24px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+.day .low { color: var(--text-sub); font-weight: 400; }
+#dailyStatus { font-size: 18px; color: var(--text-sub); }
 
-/* ---- layouts, chosen by widget aspect ratio (see layout() in app.js) ---- */
-/* quarter size */
-body.small #ui { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
-body.small #side { display: contents; }
-body.small #hourly { display: none; }
-body.small #chips { grid-template-columns: repeat(2, 1fr); align-self: end; }
-body.small #hm { font-size: calc(var(--u) * 24); }
-body.small #icon { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
-body.small #temp { font-size: calc(var(--u) * 17); }
-body.small.noclock #ui { grid-template-rows: auto 1fr; }
+@media (max-width: 599px), (min-width: 1000px), (max-height: 639px) {
+    #telemetryPanel { border-top: 0; padding-top: 0; }
+    #telemetryTitle, #chips .chip:nth-child(n+9) { display: none; }
+}
 
-/* mid size */
-body.mid #ui { grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr auto; grid-template-areas: "clock now" "side side"; }
-body.mid #clockBox { grid-area: clock; }
-body.mid #nowBox { grid-area: now; justify-content: flex-end; }
-body.mid #side { grid-area: side; }
-body.mid #chips { grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 17), 1fr)); }
-body.mid .hour .hp:empty { display: none; }
+/* Small XENEON EDGE viewport: 840 x 344. */
+@media (min-width: 600px) and (max-width: 999px) and (max-height: 559px) {
+    :root { --clock-size: 100px; --temp-size: 80px; --forecast-days: 4; }
+    #ui {
+        grid-template-columns: 0.95fr 1.15fr; grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas: "clock side" "now side"; padding: 12px; gap: 8px 20px;
+    }
+    #loc { font-size: 14px; }
+    #date { font-size: 16px; }
+    #sec { font-size: 22px; }
+    #ampm { font-size: 18px; }
+    #nowBox { justify-content: flex-start; }
+    #current { gap: 12px; }
+    #icon { width: 56px; height: 56px; }
+    #cond { font-size: 18px; margin-top: 2px; }
+    #telemetryPanel { margin-top: 4px; }
+    #chips { gap: 4px 8px; }
+    #chips .chip:nth-child(n+7), #hourly .hour:nth-child(n+7) { display: none; }
+    .chip .v { font-size: 24px; }
+    .chip .ci { width: 18px; height: 18px; }
+    #side { justify-content: center; padding-left: 20px; border-left: 1px solid rgba(255, 255, 255, 0.18); gap: 16px; }
+    #dailyPanel { margin-top: 0; }
+    #hourlyPanel { border-top: 0; padding-top: 0; }
+    #side h2 { font-size: 14px; }
+    #hourly { gap: 6px; }
+    .hour .ht { font-size: 18px; }
+    .hour .hv { font-size: 28px; }
+    #daily { gap: 8px; }
+    #daily .day:nth-child(n+5) { display: none; }
+    .day { grid-template-columns: minmax(0, 1fr) 24px max-content minmax(0, 1fr); gap: 2px 4px; }
+    .day .di { width: 24px; height: 24px; }
+    .day .dv { font-size: 20px; }
+}
 
-/* wide: full bar */
-body.wide #ui { grid-template-columns: auto auto 1fr; grid-template-rows: 1fr; grid-template-areas: "clock now side"; column-gap: calc(var(--u) * 7); }
-body.wide #clockBox { grid-area: clock; }
-body.wide #nowBox { grid-area: now; }
-body.wide #side { grid-area: side; justify-content: center; }
-body.wide #hm { font-size: calc(var(--u) * 24); }
-body.wide #icon { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
-body.wide #temp { font-size: calc(var(--u) * 22); }
-body.wide #chips { grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 18), 1fr)); }
+/* Medium XENEON EDGE viewport: 840 x 696. */
+@media (min-width: 600px) and (max-width: 999px) and (min-height: 560px) {
+    :root { --forecast-days: 6; }
+    #hourly .hour:nth-child(n+7) { display: none; }
+    #daily .day:nth-child(n+6) { display: grid; }
+    #side { align-self: safe end; }
+    #dailyPanel { margin-top: 0; }
+}
+
+@media (min-width: 600px) and (max-width: 999px) and (min-height: 640px) {
+    :root { --temp-size: clamp(128px, 23vw, 192px); }
+    #ui {
+        grid-template-columns: 1fr 1.3fr; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; row-gap: 0;
+        grid-template-areas: "location now" "clock now" "date condition" ". ." "telemetry telemetry" "side side";
+    }
+    #clockBox, #nowBox { display: contents; }
+    #loc { grid-area: location; }
+    #time { grid-area: clock; }
+    #date { grid-area: date; align-self: baseline; }
+    #current { grid-area: now; align-self: start; justify-content: flex-end; gap: 8px; }
+    #tempWrap { text-align: right; }
+    #temp { line-height: 0.9; }
+    #cond { grid-area: condition; align-self: baseline; text-align: right; margin-top: 0; }
+    #icon { order: -1; width: clamp(40px, 6.5vw, 56px); height: clamp(40px, 6.5vw, 56px); }
+    #telemetryPanel { grid-area: telemetry; margin: 16px 0 14px; }
+    #telemetryPanel:not(:has(.chip:nth-child(6):not([hidden]))) { padding-top: 6px; }
+    #telemetryPanel:not(:has(.chip:nth-child(6):not([hidden]))) #telemetryTitle { margin-bottom: 4px; }
+    #chips { --chip-gap: 12px; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px var(--chip-gap); }
+    #telemetryPanel:not(:has(.chip:nth-child(6):not([hidden]))) #chips { justify-content: center; }
+    #chips .chip { flex: 0 0 calc((100% - 4 * var(--chip-gap)) / 5); align-items: center; text-align: center; }
+    .chip .k { font-size: 12px; line-height: 1.2; }
+    .chip .v { font-size: 24px; white-space: normal; }
+    .chip.hasci { display: grid; grid-template-columns: 20px minmax(0, max-content); justify-content: center; gap: 2px 8px; }
+    #chips .chip.hasci { text-align: left; }
+    .chip.hasci .k {
+        grid-area: 1 / 2; position: static; width: auto; height: auto;
+        overflow: visible; clip-path: none;
+    }
+    .chip.hasci .v { grid-area: 2 / 2; }
+    .chip .ci { grid-area: 1 / 1 / 3; width: 20px; height: 20px; }
+}
+
+@media (min-width: 1000px) {
+    :root { --clock-size: 168px; --temp-size: 128px; }
+    #ui { grid-template-columns: 0.9fr 1.1fr 1.8fr; grid-template-rows: 1fr; grid-template-areas: "clock now side"; gap: 32px; }
+    #side { justify-content: center; }
+}
+
+@media (max-width: 599px) {
+    :root { --clock-size: clamp(64px, 22vw, 120px); --temp-size: 80px; --forecast-days: 4; }
+    #ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "clock" "now" "side"; padding: 16px; }
+    #hourly { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #hourly .hour:nth-child(n+7) { display: none; }
+    #daily { gap: 8px; }
+    #daily .day:nth-child(n+5) { display: none; }
+    .day .dv { font-size: 20px; }
+}
 
 body.noclock #clockBox #time { display: none; }
 

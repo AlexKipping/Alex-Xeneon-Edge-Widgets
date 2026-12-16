@@ -50,38 +50,39 @@
     <meta name="x-icue-property" content="showHourly"
           data-label="tr('Show hourly forecast')" data-type="switch" data-default="true" />
 
-    <meta name="x-icue-property" content="showFeelsLike"
-          data-label="tr('Show feels like')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="showDaily"
+          data-label="tr('Show daily forecast')" data-type="switch" data-default="true" />
 
-    <meta name="x-icue-property" content="showHighLow"
-          data-label="tr('Show high and low')" data-type="switch" data-default="true" />
-
-    <meta name="x-icue-property" content="showWind"
-          data-label="tr('Show wind')" data-type="switch" data-default="true" />
-
-    <meta name="x-icue-property" content="showHumidity"
-          data-label="tr('Show humidity')" data-type="switch" data-default="true" />
-
-    <meta name="x-icue-property" content="showPressure"
-          data-label="tr('Show pressure')" data-type="switch" data-default="false" />
-
-    <meta name="x-icue-property" content="showPrecip"
-          data-label="tr('Show precipitation')" data-type="switch" data-default="true" />
-
-    <meta name="x-icue-property" content="showCloudCover"
-          data-label="tr('Show cloud cover')" data-type="switch" data-default="false" />
-
-    <meta name="x-icue-property" content="showVisibility"
-          data-label="tr('Show visibility')" data-type="switch" data-default="false" />
-
-    <meta name="x-icue-property" content="showUV"
-          data-label="tr('Show UV index')" data-type="switch" data-default="false" />
-
-    <meta name="x-icue-property" content="showSunrise"
-          data-label="tr('Show sunrise')" data-type="switch" data-default="true" />
-
-    <meta name="x-icue-property" content="showSunset"
-          data-label="tr('Show sunset')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="telemetry1"
+          data-label="tr('Telemetry 1')" data-type="combobox" data-default="'highlow'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry2"
+          data-label="tr('Telemetry 2')" data-type="combobox" data-default="'precip'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry3"
+          data-label="tr('Telemetry 3')" data-type="combobox" data-default="'uv'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry4"
+          data-label="tr('Telemetry 4')" data-type="combobox" data-default="'sunrise'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry5"
+          data-label="tr('Telemetry 5')" data-type="combobox" data-default="'sunset'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry6"
+          data-label="tr('Telemetry 6')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry7"
+          data-label="tr('Telemetry 7')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry8"
+          data-label="tr('Telemetry 8')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry9"
+          data-label="tr('Telemetry 9')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
+    <meta name="x-icue-property" content="telemetry10"
+          data-label="tr('Telemetry 10')" data-type="combobox" data-default="'none'"
+          data-values="[{'key':'none','value':'None'},{'key':'highlow','value':'Hi / Lo'},{'key':'precip','value':'Precip'},{'key':'uv','value':'UV index'},{'key':'sunrise','value':'Sunrise'},{'key':'sunset','value':'Sunset'},{'key':'feels','value':'Feels like'},{'key':'wind','value':'Wind'},{'key':'humidity','value':'Humidity'},{'key':'pressure','value':'Pressure'},{'key':'clouds','value':'Cloud cover'},{'key':'visibility','value':'Visibility'}]" />
 
     <meta name="x-icue-property" content="showChipIcons"
           data-label="tr('Show telemetry icons')" data-type="switch" data-default="true" />
@@ -133,8 +134,8 @@
 
     <script type="application/json" id="x-icue-groups">
     [
-        {"title": "tr('General')", "properties": ["city", "unitSystem", "windUnit", "use24h", "clockLocation", "refreshMinutes", "showClock", "showSeconds", "showDate", "showLocation", "showIcon", "showCondition", "showHourly"]},
-        {"title": "tr('Telemetry')", "properties": ["showFeelsLike", "showHighLow", "showWind", "showHumidity", "showPressure", "showPrecip", "showCloudCover", "showVisibility", "showUV", "showSunrise", "showSunset", "showChipIcons"]},
+        {"title": "tr('General')", "properties": ["city", "unitSystem", "windUnit", "use24h", "clockLocation", "refreshMinutes", "showClock", "showSeconds", "showDate", "showLocation", "showIcon", "showCondition", "showHourly", "showDaily"]},
+        {"title": "tr('Telemetry')", "properties": ["telemetry1", "telemetry2", "telemetry3", "telemetry4", "telemetry5", "telemetry6", "telemetry7", "telemetry8", "telemetry9", "telemetry10", "showChipIcons"]},
         {"title": "tr('Appearance')", "properties": ["textColor", "accentColor", "backgroundColor", "transparency", "sceneOpacity", "textShade", "animQuality", "animIntensity", "animSpeed", "previewWeather", "previewTime", "previewMoon"]}
     ]
     </script>
@@ -152,16 +153,29 @@
     </section>
 
     <section id="nowBox">
-        <div id="icon"></div>
-        <div id="tempWrap">
-            <div id="temp">--</div>
-            <div id="cond"></div>
+        <div id="current">
+            <div id="tempWrap">
+                <div id="temp">--</div>
+            </div>
+            <div id="icon"></div>
         </div>
+        <div id="cond"></div>
+        <section id="telemetryPanel" aria-labelledby="telemetryTitle" hidden>
+            <h2 id="telemetryTitle">Telemetry</h2>
+            <div id="chips"></div>
+        </section>
     </section>
 
     <div id="side">
-        <section id="hourly"></section>
-        <section id="chips"></section>
+        <section id="hourlyPanel" aria-labelledby="hourlyTitle" hidden>
+            <h2 id="hourlyTitle">Next hours</h2>
+            <div id="hourly"></div>
+        </section>
+        <section id="dailyPanel" aria-labelledby="dailyTitle" hidden>
+            <h2 id="dailyTitle">Next days</h2>
+            <div id="daily"></div>
+            <p id="dailyStatus" hidden>Daily forecast unavailable</p>
+        </section>
     </div>
 </main>
 

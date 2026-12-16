@@ -2,7 +2,7 @@
 
 const App = (() => {
     const $ = id => document.getElementById(id);
-    const el = { loc: $('loc'), hm: $('hm'), sec: $('sec'), ampm: $('ampm'), date: $('date'), icon: $('icon'), temp: $('temp'), cond: $('cond'), hourly: $('hourly'), chips: $('chips'), clockBox: $('clockBox'), nowBox: $('nowBox'), canvas: $('scene'), scrim: $('scrim') };
+    const el = { loc: $('loc'), hm: $('hm'), sec: $('sec'), ampm: $('ampm'), date: $('date'), icon: $('icon'), temp: $('temp'), cond: $('cond'), hourly: $('hourly'), hourlyPanel: $('hourlyPanel'), hourlyTitle: $('hourlyTitle'), daily: $('daily'), dailyPanel: $('dailyPanel'), dailyTitle: $('dailyTitle'), dailyStatus: $('dailyStatus'), chips: $('chips'), telemetryPanel: $('telemetryPanel'), clockBox: $('clockBox'), nowBox: $('nowBox'), canvas: $('scene'), scrim: $('scrim') };
 
     let started = false, data = null, stale = false, error = '', lastFetchKey = '', fetchTimer = 0, retryTimer = 0, clockTimer = 0, fetching = false;
     let derived = null, lastIconKey = '';
@@ -59,7 +59,7 @@ const App = (() => {
     }
 
     // ---------- clock ----------
-    let fmtKey = '', fmtTime = null, fmtDate = null;
+    let fmtKey = '', fmtTime = null, fmtDate = null, lastForecastHour = null;
     function updateClock() {
         const use24 = on('use24h', true), tz = on('clockLocation', false) && data && data.raw.timezone ? data.raw.timezone : undefined;
         const key = use24 + '|' + tz;
@@ -79,10 +79,18 @@ const App = (() => {
     function scheduleClock() {
         clearTimeout(clockTimer);
         updateClock();
+        if (data) {
+            const hour = Math.floor((Date.now() + (data.raw.utc_offset_seconds || 0) * 1000) / 3600000);
+            if (hour !== lastForecastHour) {
+                lastForecastHour = hour;
+                renderWeather();
+            }
+        }
         clockTimer = setTimeout(scheduleClock, 1000 - (Date.now() % 1000) + 5);
     }
 
     // ---------- render weather ----------
+    const TELEMETRY_DEFAULTS = ['highlow', 'precip', 'uv', 'sunrise', 'sunset', 'none', 'none', 'none', 'none', 'none'];
     const P = d => '<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
     const CHIP_ICONS = {
         feels: P('<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>'),
@@ -98,8 +106,8 @@ const App = (() => {
         sunset: P('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 10V4M9 7l3 3 3-3"/>')
     };
     let chipIcons = true;
-    function chip(label, value, extra, icon) {
-        return '<div class="chip' + (chipIcons && icon ? ' hasci' : '') + '"><span class="k">' + label + '</span><span class="v">' + value + '</span>' + (chipIcons && icon ? CHIP_ICONS[icon] : '') + (extra || '') + '</div>';
+    function chip(label, value, icon) {
+        return '<div class="chip' + (chipIcons ? ' hasci' : '') + '" title="' + label + '"><span class="k">' + label + '</span><span class="v">' + value + '</span>' + (chipIcons ? CHIP_ICONS[icon] : '') + '</div>';
     }
 
     function renderWeather() {
@@ -108,6 +116,7 @@ const App = (() => {
             el.temp.textContent = '--';
             el.cond.textContent = error || 'Loading weather...';
             el.icon.innerHTML = ''; el.hourly.innerHTML = ''; el.chips.innerHTML = '';
+            el.daily.innerHTML = ''; el.hourlyPanel.hidden = true; el.dailyPanel.hidden = true; el.telemetryPanel.hidden = true;
             lastIconKey = '';
             return;
         }
@@ -126,52 +135,78 @@ const App = (() => {
         if (iconKey !== lastIconKey) { el.icon.innerHTML = iconSvg(d.kind, d.isDay); lastIconKey = iconKey; }
 
         const day = r.daily, di = d.di, hr = r.hourly, hi = d.hi;
-        const wu = { kmh: 'km/h', ms: 'm/s', mph: 'mph', kn: 'kn' }[data.opts.windUnit] || 'km/h';
+        const selected = new Set(TELEMETRY_DEFAULTS.map((fallback, i) => prop('telemetry' + (i + 1), fallback)));
+        const showPrecip = selected.has('precip');
+        const readings = {
+            highlow: () => chip('Hi / Lo', fmtTemp(day.temperature_2m_max[di]) + ' / ' + fmtTemp(day.temperature_2m_min[di]), 'highlow'),
+            precip: () => {
+                const pp = hr.precipitation_probability ? hr.precipitation_probability[hi] : null;
+                const amt = c.precipitation || 0;
+                return chip('Precip.', (pp != null ? Math.round(pp) + '<small>%</small>' : '--') + (amt > 0 ? '<small> ' + amt.toFixed(imp ? 2 : 1) + (imp ? ' in' : ' mm') + '</small>' : ''), 'precip');
+            },
+            uv: () => {
+                const u = hr.uv_index && hr.uv_index[hi];
+                return chip('UV index', u == null ? '--' : u.toFixed(1), 'uv');
+            },
+            sunrise: () => chip('Sunrise', hhmm(day.sunrise[di], use24), 'sunrise'),
+            sunset: () => chip('Sunset', hhmm(day.sunset[di], use24), 'sunset'),
+            feels: () => chip('Feels', fmtTemp(c.apparent_temperature), 'feels'),
+            wind: () => {
+                const wu = { kmh: 'km/h', ms: 'm/s', mph: 'mph', kn: 'kn' }[data.opts.windUnit] || 'km/h';
+                return chip('Wind', Math.round(c.wind_speed_10m) + '<small> ' + wu + ' ' + dirName(c.wind_direction_10m) + '</small>', 'wind');
+            },
+            humidity: () => chip('Humidity', Math.round(c.relative_humidity_2m) + '<small>%</small>', 'humidity'),
+            pressure: () => chip('Pressure', imp ? (c.pressure_msl * 0.02953).toFixed(2) + '<small> inHg</small>' : Math.round(c.pressure_msl) + '<small> hPa</small>', 'pressure'),
+            clouds: () => chip('Clouds', Math.round(c.cloud_cover) + '<small>%</small>', 'clouds'),
+            visibility: () => {
+                const v = hr.visibility && hr.visibility[hi];
+                return chip('Visib.', v == null ? '--' : imp ? (v / 1609.34).toFixed(1) + '<small> mi</small>' : (v / 1000).toFixed(v >= 10000 ? 0 : 1) + '<small> km</small>', 'visibility');
+            }
+        };
         const chips = [];
         chipIcons = on('showChipIcons', true);
-        if (on('showFeelsLike', true)) chips.push(chip('Feels', fmtTemp(c.apparent_temperature), '', 'feels'));
-        if (on('showHighLow', true)) chips.push(chip('Hi / Lo', fmtTemp(day.temperature_2m_max[di]) + ' / ' + fmtTemp(day.temperature_2m_min[di]), '', 'highlow'));
-        if (on('showWind', true)) {
-            const arrow = '<svg class="warrow" viewBox="0 0 24 24" style="transform:rotate(' + Math.round((c.wind_direction_10m + 180) % 360) + 'deg)"><path d="M12 3l6 15-6-4-6 4z" fill="currentColor"/></svg>';
-            chips.push(chip('Wind ' + dirName(c.wind_direction_10m), Math.round(c.wind_speed_10m) + '<small> ' + wu + '</small>', arrow, 'wind'));
+        for (const key of selected) {
+            if (key === 'none') continue;
+            if (Object.hasOwn(readings, key)) chips.push(readings[key]());
+            else console.warn('[weather] Unknown telemetry option:', key);
         }
-        if (on('showHumidity', true)) chips.push(chip('Humidity', Math.round(c.relative_humidity_2m) + '<small>%</small>', '', 'humidity'));
-        if (on('showPressure', false)) chips.push(chip('Pressure', imp ? (c.pressure_msl * 0.02953).toFixed(2) + '<small> inHg</small>' : Math.round(c.pressure_msl) + '<small> hPa</small>', '', 'pressure'));
-        if (on('showPrecip', true)) {
-            const pp = hr.precipitation_probability ? hr.precipitation_probability[hi] : null;
-            const amt = c.precipitation || 0;
-            chips.push(chip('Precip.', (pp != null ? Math.round(pp) + '<small>%</small>' : '--') + (amt > 0 ? '<small> ' + amt.toFixed(imp ? 2 : 1) + (imp ? ' in' : ' mm') + '</small>' : ''), '', 'precip'));
-        }
-        if (on('showCloudCover', false)) chips.push(chip('Clouds', Math.round(c.cloud_cover) + '<small>%</small>', '', 'clouds'));
-        if (on('showVisibility', false) && hr.visibility) {
-            const v = hr.visibility[hi];
-            chips.push(chip('Visib.', v == null ? '--' : imp ? (v / 1609.34).toFixed(1) + '<small> mi</small>' : (v / 1000).toFixed(v >= 10000 ? 0 : 1) + '<small> km</small>', '', 'visibility'));
-        }
-        if (on('showUV', false) && hr.uv_index) {
-            const u = hr.uv_index[hi];
-            chips.push(chip('UV index', u == null ? '--' : u.toFixed(1), '', 'uv'));
-        }
-        if (on('showSunrise', true)) chips.push(chip('Sunrise', hhmm(day.sunrise[di], use24), '', 'sunrise'));
-        if (on('showSunset', true)) chips.push(chip('Sunset', hhmm(day.sunset[di], use24), '', 'sunset'));
         el.chips.innerHTML = chips.join('');
-        el.chips.hidden = chips.length === 0;
+        el.telemetryPanel.hidden = chips.length === 0;
 
-        // hourly strip: the next hours, from the current hour
+        // Hourly strip starts at the next full hour.
         if (on('showHourly', true)) {
-            const showP = on('showPrecip', true);
             let h = '';
-            for (let i = 0; i < 10 && hi + i < hr.time.length; i++) {
-                const j = hi + i, hc = i === 0 ? { k: d.kind } : Weather.info(hr.weather_code[j]);
+            for (let i = 1; i <= 12 && hi + i < hr.time.length; i++) {
+                const j = hi + i, hc = Weather.info(hr.weather_code[j]);
                 const t = hr.time[j];
-                const hh = +t.slice(11, 13);
-                const dayH = i === 0 ? d.isDay : (hh >= +day.sunrise[di].slice(11, 13) && hh <= +day.sunset[di].slice(11, 13));
+                const dayIndex = day.time.indexOf(t.slice(0, 10));
+                const dayH = t >= day.sunrise[dayIndex] && t < day.sunset[dayIndex];
                 const pp = hr.precipitation_probability ? hr.precipitation_probability[j] : null;
-                h += '<div class="hour"><span class="ht">' + (i === 0 ? 'Now' : hourLabel(t, use24)) + '</span><span class="hi">' + iconSvg(hc.k, dayH) + '</span><span class="hv">' + fmtTemp(hr.temperature_2m[j]) + '</span>' +
-                    (showP ? '<span class="hp">' + (pp != null && pp >= 5 ? Math.round(pp) + '%' : '&nbsp;') + '</span>' : '') + '</div>';
+                h += '<div class="hour"><span class="ht">' + hourLabel(t, use24) + '</span><span class="hi">' + iconSvg(hc.k, dayH) + '</span><span class="hv">' + fmtTemp(hr.temperature_2m[j]) + '</span>' +
+                    (showPrecip ? '<span class="hp">' + (pp == null ? '--' : Math.round(pp) + '%') + '</span>' : '') + '</div>';
             }
             el.hourly.innerHTML = h;
-            el.hourly.hidden = false;
-        } else { el.hourly.innerHTML = ''; el.hourly.hidden = true; }
+            el.hourlyPanel.hidden = !h;
+        } else { el.hourly.innerHTML = ''; el.hourlyPanel.hidden = true; }
+
+        const today = new Date(Date.now() + (r.utc_offset_seconds || 0) * 1000).toISOString().slice(0, 10);
+        const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
+        const days = [];
+        if (on('showDaily', true)) {
+            for (let j = 0; j < day.time.length && days.length < 6; j++) {
+                if (day.time[j] <= today || !day.weather_code || day.weather_code[j] == null) continue;
+                const info = Weather.info(day.weather_code[j]);
+                const label = weekday.format(new Date(day.time[j] + 'T12:00:00Z'));
+                const pp = day.precipitation_probability_max ? day.precipitation_probability_max[j] : null;
+                days.push('<div class="day" title="' + info.t + '"><span class="di">' + iconSvg(info.k, true) + '</span><span class="dt">' + label + '</span>' +
+                    (showPrecip ? '<span class="dp">' + (pp == null ? '--' : Math.round(pp) + '%') + '</span>' : '') +
+                    '<span class="dv">' + fmtTemp(day.temperature_2m_max[j]) + '<span class="low"> / ' + fmtTemp(day.temperature_2m_min[j]) + '</span></span></div>');
+            }
+        }
+        el.daily.innerHTML = days.join('');
+        el.daily.hidden = days.length === 0;
+        el.dailyStatus.hidden = days.length !== 0;
+        el.dailyPanel.hidden = !on('showDaily', true);
         fit();
     }
 
@@ -179,7 +214,7 @@ const App = (() => {
     function layout() {
         const w = document.documentElement.clientWidth || window.innerWidth, h = document.documentElement.clientHeight || window.innerHeight;
         const ratio = w / Math.max(1, h);
-        const cls = ratio >= 2.5 ? 'wide' : ratio >= 1.4 ? 'mid' : 'small';
+        const cls = ratio >= 2.5 ? 'wide' : ratio >= 1.4 || (w >= 600 && h > 400) ? 'mid' : 'small';
         document.body.className = cls + (on('showClock', true) ? '' : ' noclock');
         const u = cls === 'small' ? Math.min(w / 92, h / 108) : cls === 'mid' ? Math.min(h / 100, w / 175) : Math.min(h / 100, w / 330);
         document.documentElement.style.setProperty('--u', Math.max(2.2, u).toFixed(2) + 'px');
@@ -187,20 +222,32 @@ const App = (() => {
         fit();
     }
 
-    // Drop the lowest-priority telemetry chips and hourly items that do not fit, so nothing is clipped
+    // Drop trailing details before forecast hours, keeping the daily outlook intact.
     function fit() {
         const ui = $('ui');
-        [el.hourly, el.chips].forEach(box => { Array.from(box.children).forEach(c => { c.style.display = ''; }); });
-        const over = () => ui.scrollHeight > ui.clientHeight + 1 || ui.scrollWidth > ui.clientWidth + 1 || [el.hourly, el.chips].some(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1);
+        el.hm.style.fontSize = '';
+        const time = $('time'), width = el.hm.getBoundingClientRect().width;
+        if (width && time.scrollWidth > time.clientWidth) {
+            const font = parseFloat(getComputedStyle(el.hm).fontSize);
+            const available = time.clientWidth - (time.scrollWidth - width) - 1;
+            el.hm.style.fontSize = Math.max(64, Math.floor(font * available / width)) + 'px';
+        }
+        el.hourlyPanel.hidden = el.hourly.children.length === 0;
+        [el.hourly, el.chips].forEach(box => { Array.from(box.children).forEach(c => { c.hidden = false; }); });
+        const visible = box => Array.from(box.children).filter(c => c.getClientRects().length);
+        const over = () => [ui, el.hourly, el.chips, $('side'), el.nowBox].some(b => b.getClientRects().length && (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1));
         let guard = 40;
         while (over() && guard-- > 0) {
-            const hc = Array.from(el.hourly.children).filter(c => c.style.display !== 'none');
-            const cc = Array.from(el.chips.children).filter(c => c.style.display !== 'none');
-            if (hc.length > 4) hc[hc.length - 1].style.display = 'none';
-            else if (cc.length > 2) cc[cc.length - 1].style.display = 'none';
-            else if (hc.length > 0) hc[hc.length - 1].style.display = 'none';
+            const hc = visible(el.hourly), cc = visible(el.chips);
+            if (cc.length > 2) cc[cc.length - 1].hidden = true;
+            else if (hc.length > 0) hc[hc.length - 1].hidden = true;
             else break;
         }
+        const count = visible(el.hourly).length;
+        el.hourlyPanel.hidden = count === 0;
+        el.hourlyTitle.textContent = 'Next ' + count + (count === 1 ? ' hour' : ' hours');
+        const days = visible(el.daily).length;
+        el.dailyTitle.textContent = days ? 'Next ' + days + (days === 1 ? ' day' : ' days') : 'Next days';
     }
 
     // ---------- data ----------
@@ -262,6 +309,7 @@ const App = (() => {
         el.clockBox.classList.toggle('hide-date', !on('showDate', true));
         el.clockBox.classList.toggle('hide-sec', !on('showSeconds', false));
         el.nowBox.classList.toggle('hide-icon', !on('showIcon', true));
+        updateClock();
 
         Scene.setSpeed(prop('animSpeed', 60));
         Scene.setQuality(prop('animQuality', 'normal'), Number(prop('animIntensity', 100)));
@@ -286,7 +334,7 @@ const App = (() => {
         const cached = Weather.loadCache(settingsKey());
         if (cached) { data = cached; stale = true; }
         applyProps();
-        // keep sunrise/sunset-driven scene values and "Now" hour current between refreshes
+        // Keep sunrise/sunset-driven scene values current between refreshes.
         setInterval(() => { if (data) renderWeather(); }, 120000);
     }
 

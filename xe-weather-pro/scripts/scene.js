@@ -7,6 +7,8 @@ const Scene = (() => {
     const ctx = cv.getContext('2d');
     const cc = document.createElement('canvas');          // cloud layer, tinted before it is drawn
     const cctx = cc.getContext('2d');
+    const cloudCopy = document.createElement('canvas');
+    const cloudCopyCtx = cloudCopy.getContext('2d');
 
     const QUALITY = {
         off:    { fps: 0,  maxW: 960,  count: 0 },
@@ -83,6 +85,7 @@ const Scene = (() => {
         const q = QUALITY[quality], af = (W * H) / (960 * 360) * q.count * intensity;
         if (!cloudSprites.length) { for (let i = 0; i < 6; i++) cloudSprites.push(makeCloudSprite(i)); fogSprite = makeFogSprite(); }
         cc.width = W; cc.height = H;
+        cloudCopy.width = W; cloudCopy.height = H;
 
         const N = 14;
         const order = Array.from({ length: N }, (_, i) => i).sort(() => Math.random() - 0.5);
@@ -282,6 +285,26 @@ const Scene = (() => {
         cctx.globalCompositeOperation = 'source-atop';
         cctx.fillStyle = rgb(col, a); cctx.fillRect(0, 0, W, H);
         cctx.globalCompositeOperation = 'source-over';
+        if (c.night > 0.01) {
+            cloudCopyCtx.clearRect(0, 0, W, H);
+            cloudCopyCtx.drawImage(cc, 0, 0);
+            cctx.globalAlpha = c.night * 0.85;
+            cctx.drawImage(cloudCopy, 0, 0);
+            cctx.globalAlpha = 1;
+
+            const sx = W * lerp(0.5, 0.92, c.arc);
+            const sy = H * (0.6 - 0.38 * Math.sin(Math.PI * c.arc));
+            const rim = cctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.22);
+            rim.addColorStop(0, 'rgba(190,210,250,0)');
+            rim.addColorStop(0.28, 'rgba(190,210,250,' + 0.06 * c.night + ')');
+            rim.addColorStop(0.48, 'rgba(220,230,255,' + 0.16 * c.night + ')');
+            rim.addColorStop(0.7, 'rgba(190,210,250,' + 0.04 * c.night + ')');
+            rim.addColorStop(1, 'rgba(190,210,250,0)');
+            cctx.globalCompositeOperation = 'source-atop';
+            cctx.fillStyle = rim;
+            cctx.fillRect(0, 0, W, H);
+            cctx.globalCompositeOperation = 'source-over';
+        }
         ctx.drawImage(cc, 0, 0);
     }
 
