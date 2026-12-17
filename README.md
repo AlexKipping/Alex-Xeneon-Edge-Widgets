@@ -18,7 +18,7 @@ Go to releases. Download .icuewidget file. Import in iCUE
 - [XE Toolbox Pro v1.0.1](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.1)
 - [XE Weather Pro v1.0.4](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.4)
 
-XE Player for Spotify, XE Sports Tracker and XE Weather Pro check GitHub every 6 hours and link the update notice to that widget's matching release. Cached notices appear as soon as the widget loads.
+All four widgets check GitHub every 6 hours and link the bottom-right update notice to that widget's matching release. Cached notices appear as soon as the widget loads.
 
 ## Build packages
 

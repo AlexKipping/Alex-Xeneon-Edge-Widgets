@@ -6,7 +6,8 @@ $sharedSource = $sharedSource -replace "`r?`n", "`r`n"
 $widgets = @(
     @{ Directory = 'xe-player-for-spotify'; StorageKey = 'xeSpotifyUpdateCheck'; TimeoutMs = 10000 },
     @{ Directory = 'xe-sports-tracker'; StorageKey = 'xeSportsTrackerUpdateCheck'; TimeoutMs = 10000 },
-    @{ Directory = 'xe-weather-pro'; StorageKey = 'xeWeatherProUpdateCheck'; TimeoutMs = 10000 }
+    @{ Directory = 'xe-weather-pro'; StorageKey = 'xeWeatherProUpdateCheck'; TimeoutMs = 10000 },
+    @{ Directory = 'xe-toolbox-pro'; StorageKey = 'xeToolboxProUpdateCheck'; TimeoutMs = 10000 }
 )
 
 foreach ($widget in $widgets) {

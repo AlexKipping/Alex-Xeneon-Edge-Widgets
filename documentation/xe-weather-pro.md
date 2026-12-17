@@ -80,7 +80,7 @@ The scene animates `moonF` as a circular value: `step()` moves it the short way 
 
 ## Update notice
 
-The shared updater reads the public GitHub release list every 6 hours and shows an "Update available" link when a release tagged `XE-Weather-Pro-v<newer version>` exists. A cached notice appears immediately on load. The link points to that Weather widget release, and the current version comes from `manifest.json`.
+The shared updater reads the public GitHub release list every 6 hours and shows a bottom-right "Update available" link when a release tagged `XE-Weather-Pro-v<newer version>` exists. A cached notice appears immediately on load. The link points to that Weather widget release, and the current version comes from `manifest.json`.
 
 ## Release steps
 

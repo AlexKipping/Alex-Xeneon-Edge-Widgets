@@ -58,7 +58,8 @@ header {
 
 /* Update notice (shown when a newer GitHub release exists) */
 #update-notice {
-    margin-left: auto; min-width: 0; flex-shrink: 1;
+    position: fixed; right: 8px; bottom: 6px; z-index: 50;
+    min-width: 0;
     padding: 2px 8px; border-radius: 10px;
     font-size: clamp(11px, 5vh, 24px); line-height: 1.4; white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis;
