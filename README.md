@@ -41,7 +41,7 @@ Enable **Show PC media when Spotify is not playing** to display media reported b
 
 The **Use Album Colours for Background** setting replaces Background Blur and is off by default. With it off, the gradient uses **Background Color**; with it on, it follows the current artwork, falling back to your chosen color when artwork cannot be read. On Medium, **Play Spotify** resumes an available Spotify device without automatically pausing PC media. Small keeps the full PC-media layout.
 
-Local builds keep the filename `XE-Player-for-Spotify.icuewidget`; rebuilding does not change the version or publish a release.
+The current source and local build are version **1.0.10**, not yet published as a release. Local builds keep the filename `XE-Player-for-Spotify.icuewidget`; rebuilding does not change the version or publish a release.
 
 The widget is based on [Cxeify](https://github.com/AlexSch95/cxeify-widget) by AlexSch95, expanded to fit my needs and wishes. Used under the MIT license (see [xe-player-for-spotify/LICENSE](xe-player-for-spotify/LICENSE)).
 

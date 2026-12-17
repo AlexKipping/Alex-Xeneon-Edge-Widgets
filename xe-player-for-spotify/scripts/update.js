@@ -99,7 +99,7 @@ if (typeof module !== 'undefined' && module.exports) {
 }
 startWidgetUpdateCheck({
     "timeoutMs":  10000,
-    "version":  "1.0.9",
+    "version":  "1.0.10",
     "storageKey":  "xeSpotifyUpdateCheck",
     "tagPrefix":  "XE-Player-for-Spotify-v"
 });

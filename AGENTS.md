@@ -28,7 +28,7 @@ Each widget folder has `index.html`, `manifest.json`, `translation.json`, `scrip
 - Update check: all four widgets poll GitHub releases every 6 hours (`scripts/update.js`) and show notices at the bottom-right. Each `scripts/update.js` is generated from `common/update-check.js` plus the widget's `manifest.json` version by `tools/build-update-checks.ps1` (run by `tools/build-widgets.ps1`). Edit `common/update-check.js`, never the generated copies, and bump only `version` in `manifest.json`. The release tag prefix is e.g. `XE-Weather-Pro-v`.
 - Respect API rate limits (Parse.bot free tier 200 credits per month, API-Sports 100 requests per day, Spotify polling). Cache responses and read the widget's doc under `documentation/` before touching polling.
 - Manifest ids: `com.alex.xe-weather-pro`, `com.alex.toolbox-pro`, and so on. Changing an id makes iCUE treat the widget as new.
-- Current versions: Spotify 1.0.9, Sports Tracker 1.0.7, Toolbox Pro 1.0.1, Weather Pro 1.0.4.
+- Current versions: Spotify 1.0.10, Sports Tracker 1.0.7, Toolbox Pro 1.0.1, Weather Pro 1.0.4.
 
 ## Workflow rules
 
