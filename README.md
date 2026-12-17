@@ -7,6 +7,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE. To install a widget, open its r
 ### [XE Player for Spotify v1.0.10](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.10)
 
 - Spotify playback controls, album art and track details
+- Optional background gradient using prominent album artwork colours, including the split queue
 - Optional Medium split view with the upcoming queue
 - Optional PC media display when Spotify is not playing
 

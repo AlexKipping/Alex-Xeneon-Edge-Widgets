@@ -157,6 +157,93 @@
       const blueColor = gradientColor();
       check('new artwork changes the gradient', background().backgroundImage !== redBackground
         && background().backgroundImage !== fixedBackground && blueColor[2] > blueColor[0]);
+      const paletteArt = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'
+        + '<rect width="45" height="100" fill="#ef3030"/>'
+        + '<rect x="45" width="35" height="100" fill="#16bd60"/>'
+        + '<rect x="80" width="20" height="100" fill="#3030ef"/></svg>');
+      const paletteColor = name => w.getComputedStyle(d.documentElement)
+        .getPropertyValue(name).match(/\d+/g)?.map(Number) || [];
+      w.renderTrackInfo(trackWithArt(paletteArt));
+      await waitForArt();
+      const paletteRed = gradientColor();
+      const paletteGreen = paletteColor('--album-gradient-color-2');
+      const paletteBlue = paletteColor('--album-gradient-color-3');
+      check('multicolour artwork keeps three distinct prominent colours',
+        paletteRed[0] > paletteRed[1] * 2 && paletteGreen[1] > paletteGreen[0] * 2
+          && paletteBlue[2] > paletteBlue[0] * 2);
+      const paletteGradient = background().backgroundImage;
+      d.documentElement.style.setProperty('--album-gradient-color-2', 'rgb(1, 2, 3)');
+      const changedSecondStop = background().backgroundImage;
+      d.documentElement.style.setProperty('--album-gradient-color-3', 'rgb(4, 5, 6)');
+      check('the gradient uses each artwork colour',
+        changedSecondStop !== paletteGradient && background().backgroundImage !== changedSecondStop);
+      w.renderTrackInfo(trackWithArt(artwork('#2030f0')));
+      await waitForArt();
+      check('single-colour artwork clears previous palette colours',
+        !paletteColor('--album-gradient-color-2').length && !paletteColor('--album-gradient-color-3').length);
+      const multicolorArt = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'
+        + '<rect width="100" height="100" fill="#777777"/>'
+        + '<rect width="35" height="100" fill="#00cc88"/>'
+        + '<rect x="35" width="5" height="100" fill="#ff3300"/></svg>');
+      w.renderTrackInfo(trackWithArt(multicolorArt));
+      await waitForArt();
+      const prominentColor = gradientColor();
+      check('prominent colourful area wins over neutral background and small accents',
+        prominentColor[1] > prominentColor[0] * 2 && prominentColor[2] > prominentColor[0] * 2);
+      const monochromeArt = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'
+        + '<rect width="100" height="100" fill="#333333"/>'
+        + '<rect width="25" height="100" fill="#eeeeee"/></svg>');
+      w.renderTrackInfo(trackWithArt(monochromeArt));
+      await waitForArt();
+      const monochromeColor = gradientColor();
+      check('monochrome artwork uses its prominent neutral tone',
+        monochromeColor.length === 3 && monochromeColor[0] < 30
+          && monochromeColor[0] === monochromeColor[1] && monochromeColor[1] === monochromeColor[2]);
+      const tinyAccentArt = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'
+        + '<rect width="100" height="100" fill="#777777"/>'
+        + '<rect width="2" height="100" fill="#ff0000"/></svg>');
+      w.renderTrackInfo(trackWithArt(tinyAccentArt));
+      await waitForArt();
+      const tinyAccentColor = gradientColor();
+      check('tiny colourful accents do not override a neutral cover',
+        tinyAccentColor.length === 3 && tinyAccentColor[0] === tinyAccentColor[1]
+          && tinyAccentColor[1] === tinyAccentColor[2]);
+      const transparentArt = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>');
+      w.renderTrackInfo(trackWithArt(transparentArt));
+      await waitForArt();
+      check('transparent artwork restores the selected background', background().backgroundImage === fixedBackground);
+      w.splitView = true;
+      w.applySettings();
+      w.renderTrackInfo(trackWithArt(paletteArt));
+      await waitForArt();
+      const queueOpacity = () => {
+        const canvas = d.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext('2d');
+        context.fillStyle = w.getComputedStyle(d.getElementById('queue')).backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        return context.getImageData(0, 0, 1, 1).data[3];
+      };
+      const albumQueueOpacity = queueOpacity();
+      w.albumColors = false;
+      w.applySettings();
+      check('album colours make the queue overlay more transparent', albumQueueOpacity < queueOpacity());
+      w.albumColors = true;
+      w.applySettings();
+      w.renderTrackInfo(trackWithArt(artwork('#f02020')));
+      await waitForArt();
+      const redQueue = w.getComputedStyle(d.getElementById('queue')).backgroundColor;
+      w.renderTrackInfo(trackWithArt(artwork('#2030f0')));
+      await waitForArt();
+      check('split queue background follows album colours',
+        w.getComputedStyle(d.getElementById('queue')).backgroundColor !== redQueue);
+      w.splitView = false;
+      w.applySettings();
       w.renderTrackInfo(trackWithArt(null));
       await waitForArt();
       check('missing artwork restores the selected background', background().backgroundImage === fixedBackground);

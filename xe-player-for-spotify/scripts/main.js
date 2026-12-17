@@ -44,7 +44,7 @@ let idleDeviceId = null;
 let currentArt = null;
 let backgroundArtGeneration = 0;
 let cachedColorArt = null;
-let cachedArtColor = null;
+let cachedArtColors = null;
 let lastQueueFetch = 0;
 let lastQueueTrackId = null;
 // Five rows are visible (sized in CSS); the rest is reachable by scrolling
@@ -886,10 +886,16 @@ function scheduleScrollMeasurement() {
 function updateAlbumGradient() {
   const generation = ++backgroundArtGeneration;
   const rootStyle = document.documentElement.style;
-  rootStyle.removeProperty('--album-gradient-color');
+  const colorProperty = index => '--album-gradient-color' + (index ? '-' + (index + 1) : '');
+  const applyPalette = colors => {
+    colors.forEach((color, index) => rootStyle.setProperty(colorProperty(index), color));
+    rootStyle.setProperty('--album-queue-opacity', '45%');
+  };
+  for (let i = 0; i < 3; i++) rootStyle.removeProperty(colorProperty(i));
+  rootStyle.removeProperty('--album-queue-opacity');
   if (!state.albumColors || !currentArt) return;
-  if (currentArt === cachedColorArt && cachedArtColor) {
-    rootStyle.setProperty('--album-gradient-color', cachedArtColor);
+  if (currentArt === cachedColorArt && cachedArtColors) {
+    applyPalette(cachedArtColors);
     return;
   }
 
@@ -905,18 +911,53 @@ function updateAlbumGradient() {
       if (!context) throw new Error('Canvas is unavailable');
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      let red = 0, green = 0, blue = 0, weight = 0;
+      const colorful = Array.from({ length: 12 }, () => ({ red: 0, green: 0, blue: 0, weight: 0 }));
+      const neutral = Array.from({ length: 8 }, () => ({ red: 0, green: 0, blue: 0, weight: 0 }));
+      let totalWeight = 0, colorfulWeight = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         const alpha = pixels[i + 3] / 255;
-        red += pixels[i] * alpha;
-        green += pixels[i + 1] * alpha;
-        blue += pixels[i + 2] * alpha;
-        weight += alpha;
+        if (!alpha) continue;
+        const red = pixels[i], green = pixels[i + 1], blue = pixels[i + 2];
+        const max = Math.max(red, green, blue);
+        const min = Math.min(red, green, blue);
+        const chroma = max - min;
+        let bucket;
+        if (chroma >= 30 && max >= 45) {
+          let hue;
+          if (max === red) hue = (green - blue) / chroma;
+          else if (max === green) hue = 2 + (blue - red) / chroma;
+          else hue = 4 + (red - green) / chroma;
+          bucket = colorful[Math.floor(((hue + 6) % 6) * 2)];
+          colorfulWeight += alpha;
+        } else {
+          bucket = neutral[Math.floor((red + green + blue) / 3 / 32)];
+        }
+        bucket.red += red * alpha;
+        bucket.green += green * alpha;
+        bucket.blue += blue * alpha;
+        bucket.weight += alpha;
+        totalWeight += alpha;
       }
-      if (!weight) throw new Error('Artwork is transparent');
+      if (!totalWeight) throw new Error('Artwork is transparent');
+      const hasColor = colorfulWeight >= totalWeight * 0.05;
+      const buckets = (hasColor ? colorful : neutral)
+        .map((bucket, index) => ({ ...bucket, index }))
+        .sort((a, b) => b.weight - a.weight);
+      const selected = [buckets[0]];
+      if (hasColor) {
+        for (const bucket of buckets.slice(1)) {
+          if (selected.length === 3 || bucket.weight < totalWeight * 0.05) break;
+          if (selected.every(chosen => {
+            const distance = Math.abs(chosen.index - bucket.index);
+            return Math.min(distance, 12 - distance) >= 2;
+          })) selected.push(bucket);
+        }
+      }
       cachedColorArt = art;
-      cachedArtColor = `rgb(${Math.round(red / weight * 0.35)}, ${Math.round(green / weight * 0.35)}, ${Math.round(blue / weight * 0.35)})`;
-      rootStyle.setProperty('--album-gradient-color', cachedArtColor);
+      const darkness = hasColor ? 0.5 : 0.35;
+      cachedArtColors = selected.map(bucket =>
+        `rgb(${Math.round(bucket.red / bucket.weight * darkness)}, ${Math.round(bucket.green / bucket.weight * darkness)}, ${Math.round(bucket.blue / bucket.weight * darkness)})`);
+      applyPalette(cachedArtColors);
     } catch (error) {
       console.warn('[Spotify] Could not read artwork colours:', error.message);
     }

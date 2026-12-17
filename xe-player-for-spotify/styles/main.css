@@ -81,8 +81,8 @@ body {
   inset: 0;
   background-image: radial-gradient(ellipse at 18% 5%,
     color-mix(in srgb, var(--album-gradient-color, var(--background-color)) 78%, white),
-    color-mix(in srgb, var(--album-gradient-color, var(--background-color)) 93%, white) 46%,
-    color-mix(in srgb, var(--album-gradient-color, var(--background-color)) 65%, black) 100%);
+    color-mix(in srgb, var(--album-gradient-color-2, var(--album-gradient-color, var(--background-color))) 93%, white) 46%,
+    color-mix(in srgb, var(--album-gradient-color-3, var(--album-gradient-color, var(--background-color))) 65%, black) 100%);
   opacity: calc(100% - var(--bg-transparency));
 }
 
@@ -1002,7 +1002,7 @@ body {
     justify-content: flex-start;
     padding: 10px 40px;
     --art-size: 46px;
-    background: color-mix(in srgb, color-mix(in srgb, var(--background-color) 93%, var(--active-btn-color)) 80%, transparent);
+    background: color-mix(in srgb, color-mix(in srgb, var(--album-gradient-color, var(--background-color)) 93%, var(--active-btn-color)) var(--album-queue-opacity, 80%), transparent);
   }
   .split #queue-header {
     display: flex;
