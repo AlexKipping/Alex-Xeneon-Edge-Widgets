@@ -1,6 +1,6 @@
 # Xeneon Widgets
 
-Custom iCUE widgets for the Corsair XENEON EDGE. Download a widget from its release and import the `.icuewidget` file in iCUE.
+Custom iCUE widgets for the Corsair XENEON EDGE. To install a widget, open its release below, download the `.icuewidget` file from **Assets**, and import that file in iCUE. Each release also includes more information and an explanation of the widget's settings.
 
 ## Widgets
 
@@ -10,7 +10,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE. Download a widget from its rele
 - Optional Medium split view with the upcoming queue
 - Optional PC media display when Spotify is not playing
 
-**Setup:** Requires Spotify Premium. Use the [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-player-for-spotify/) to create a Spotify app and generate a Client ID and refresh token, then enter both in the widget settings.
+**Setup:** Download and import the `.icuewidget` file from the release. Requires Spotify Premium. Use the [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-player-for-spotify/) to create a Spotify app and generate a Client ID and refresh token, then enter both in the widget settings.
 
 **Documentation:** [XE Player for Spotify](documentation/xe-player-for-spotify.md)
 
@@ -23,7 +23,7 @@ Unofficial and not affiliated with Spotify. Based on [Cxeify](https://github.com
 - Handball fixtures and results
 - Switch sports manually or rotate through enabled sports automatically
 
-**Setup:** Import the widget. F1 needs no key; Badminton and Handball require API keys. The [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-sports-tracker/) explains how to create and test them.
+**Setup:** Download and import the `.icuewidget` file from the release. F1 needs no key; Badminton and Handball require API keys. The [setup page](https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-sports-tracker/) explains how to create and test them.
 
 **Documentation:** [XE Sports Tracker](documentation/xe-sports-tracker.md)
 
@@ -33,7 +33,7 @@ Unofficial and not affiliated with Spotify. Based on [Cxeify](https://github.com
 - Timer, stopwatch and world clock
 - European day-ahead energy prices
 
-**Setup:** No account or API key required. Import the widget and choose a tool.
+**Setup:** Download and import the `.icuewidget` file from the release, then choose a tool. No account or API key required.
 
 **Documentation:** [XE Toolbox Pro](documentation/xe-toolbox-pro.md)
 
@@ -43,6 +43,6 @@ Unofficial and not affiliated with Spotify. Based on [Cxeify](https://github.com
 - Hourly and daily forecasts with configurable telemetry
 - Choose a city or enter latitude and longitude
 
-**Setup:** No account or API key required. Import the widget and set a location in its settings.
+**Setup:** Download and import the `.icuewidget` file from the release, then set a location in its settings. No account or API key required.
 
 **Documentation:** [XE Weather Pro](documentation/xe-weather-pro.md)
