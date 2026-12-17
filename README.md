@@ -4,7 +4,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 
 | Widget | Description |
 | --- | --- |
-| [XE Player for Spotify](xe-player-for-spotify/) | Playback controller with album art, seek, volume, shuffle and repeat, plus a queue view of the next 5 songs. Supports Small and Medium sizes, and an optional split view on Medium with Now Playing on top and the queue below |
+| [XE Player for Spotify](xe-player-for-spotify/) | Spotify playback controller with album art and optional PC media fallback. Supports Small and Medium sizes, with an optional split view on Medium showing the Spotify queue |
 | [XE Toolbox Pro](xe-toolbox-pro/) | Calculator, currency and unit converters, timer and stopwatch, world clock and European energy prices |
 | [XE Sports Tracker](xe-sports-tracker/) | Upcoming games, race dates and tournaments, plus results, for F1, Badminton and Handball in one widget. Switch sport manually, or let it rotate to the next enabled sport after 120 seconds without touch input. Each sport can be turned on or off in the settings |
 | [XE Weather Pro](xe-weather-pro/) | Clock and live weather (Open-Meteo, no account or key) with an animated scene behind the data: rain, snow, fog, clouds, lightning, sun, moon (with its real phase) and stars follow the real conditions. Supports Quarter and Medium sizes, display only. Each telemetry value can be turned on or off |
@@ -32,6 +32,16 @@ This is an unofficial widget and is not affiliated with or endorsed by Spotify. 
 2. Import the widget in iCUE and paste the Client ID and refresh token into its settings.
 
 Split view: on the Medium size, turn on **Split view** in the settings to show Now Playing in the top half and the queue in the bottom half of one widget. It has no effect on the Small size. Full details are in [documentation/xe-player-for-spotify.md](documentation/xe-player-for-spotify.md).
+
+Now Playing shows the album cover, name and release year when available. Choose a fixed gradient color or let it follow the album artwork. Long titles, artists and albums scroll when needed. The split-view queue highlights the next track; there is no standalone queue view. On Medium, PC media appears above a control to resume Spotify.
+
+When a Spotify device is available but there is no previous track to display, the player shows a quiet idle screen with playback controls. In split view, this screen fills the widget until a track is available.
+
+Enable **Show PC media when Spotify is not playing** to display media reported by iCUE when Spotify is paused or inactive. Spotify takes priority when its next poll reports playback. PC media offers play/pause only; Spotify errors appear at the bottom while PC media is shown. Split view still polls Spotify's queue, and multiple widget instances can still trigger rate limits.
+
+The **Use Album Colours for Background** setting replaces Background Blur and is off by default. With it off, the gradient uses **Background Color**; with it on, it follows the current artwork, falling back to your chosen color when artwork cannot be read. On Medium, **Play Spotify** resumes an available Spotify device without automatically pausing PC media. Small keeps the full PC-media layout.
+
+Local builds keep the filename `XE-Player-for-Spotify.icuewidget`; rebuilding does not change the version or publish a release.
 
 The widget is based on [Cxeify](https://github.com/AlexSch95/cxeify-widget) by AlexSch95, expanded to fit my needs and wishes. Used under the MIT license (see [xe-player-for-spotify/LICENSE](xe-player-for-spotify/LICENSE)).
 
