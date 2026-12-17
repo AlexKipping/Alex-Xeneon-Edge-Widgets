@@ -10,9 +10,9 @@ const state = {
   clientId: '',
   refreshToken: '',
   pollingInterval: 1000,
-  viewMode: 'nowplaying',
   splitView: false,
-  albumBlur: 0,
+  showPcMedia: false,
+  albumColors: false,
   textColor: '#ffffff',
   accentColor: '#1DB954',
   backgroundColor: '#121212',
@@ -28,9 +28,23 @@ let pollTimer = null;
 let isSeeking = false;
 let isDraggingVolume = false;
 let currentPlayback = null;
+let displaySource = 'spotify';
+let spotifyStatus = 'unknown';
+let spotifyError = '';
+let mediaProvider = null;
+let connectedMediaProvider = null;
+let mediaProviderProblem = '';
+let mediaProviderRetryTimer = null;
+let mediaProviderRetryAttempts = 0;
+let pcMediaSelected = false;
+let spotifyResumePending = false;
+let scrollMeasureFrame = null;
 let lastError = '';
 let idleDeviceId = null;
 let currentArt = null;
+let backgroundArtGeneration = 0;
+let cachedColorArt = null;
+let cachedArtColor = null;
 let lastQueueFetch = 0;
 let lastQueueTrackId = null;
 // Five rows are visible (sized in CSS); the rest is reachable by scrolling
@@ -66,12 +80,20 @@ const dom = {
   nodevice: document.getElementById('state-nodevice'),
   noauth: document.getElementById('state-noauth'),
   offlineDetail: document.getElementById('offline-detail'),
+  spotifyError: document.getElementById('spotify-error-notice'),
+  pcMediaError: document.getElementById('pc-media-error'),
+  pcSpotifyPanel: document.getElementById('pc-spotify-panel'),
+  pcSpotifyStatus: document.getElementById('pc-spotify-status'),
+  btnPcSpotify: document.getElementById('btn-pc-spotify'),
   player: document.getElementById('player'),
   queue: document.getElementById('queue'),
   queueList: document.getElementById('queue-list'),
   queueEmpty: document.getElementById('queue-empty'),
+  albumCover: document.getElementById('album-cover'),
   trackName: document.getElementById('track-name'),
   trackArtist: document.getElementById('track-artist'),
+  trackAlbum: document.getElementById('track-album'),
+  mediaSource: document.getElementById('media-source'),
   progressBar: document.getElementById('progress-bar'),
   progressFill: document.getElementById('progress-fill'),
   progressThumb: document.getElementById('progress-thumb'),
@@ -102,16 +124,17 @@ function getIcueProperty(name, defaultValue) {
 }
 
 function applySettings(settings = {}) {
+  const previousAlbumColors = state.albumColors;
   Object.assign(state, settings);
   state.backgroundColor = getIcueProperty('backgroundColor', state.backgroundColor);
   state.bgTransparency = getIcueProperty('bgTransparency', state.bgTransparency);
   state.clientId = String(getIcueProperty('clientId', state.clientId)).trim();
   state.refreshToken = String(getIcueProperty('refreshToken', state.refreshToken)).trim();
   state.pollingInterval = getIcueProperty('pollingInterval', state.pollingInterval);
-  state.viewMode = getIcueProperty('viewMode', state.viewMode) === 'queue' ? 'queue' : 'nowplaying';
   lastQueueFetch = 0;
   state.splitView = getIcueProperty('splitView', state.splitView) === true;
-  state.albumBlur = Number(getIcueProperty('albumBlur', state.albumBlur)) || 0;
+  state.showPcMedia = getIcueProperty('showPcMedia', state.showPcMedia) === true;
+  state.albumColors = getIcueProperty('albumColors', state.albumColors) === true;
   state.songInfoColor = getIcueProperty('songInfoColor', state.songInfoColor);
   state.playBtnColor = getIcueProperty('playBtnColor', state.playBtnColor);
   state.prevNextColor = getIcueProperty('prevNextColor', state.prevNextColor);
@@ -119,6 +142,11 @@ function applySettings(settings = {}) {
   state.barFillColor = getIcueProperty('barFillColor', state.barFillColor);
 
   applyStyle();
+  if (state.albumColors !== previousAlbumColors) updateAlbumGradient();
+  discoverPcMedia();
+  updatePcMediaAvailability();
+  reconcilePcMedia();
+  showState(shownState);
   saveSnapshot();   // keep the latest look for the next page switch
 
   // Restart polling with new interval if changed
@@ -137,16 +165,20 @@ function isSplit() {
     && !document.documentElement.classList.contains('preview-mode');
 }
 
-// The queue is on screen in the Queue view and in split view
+function updateSplitLayout() {
+  const split = isSplit() && !dom.player.classList.contains('idle-empty') && displaySource !== 'pc';
+  document.documentElement.classList.toggle('split', split);
+  return split;
+}
+
+// The queue is only shown in split view while displaying Spotify.
 function queueVisible() {
-  return state.viewMode === 'queue' || isSplit();
+  return isSplit() && displaySource !== 'pc';
 }
 
 // Visual settings -> CSS (also used to restore the last look before iCUE delivers the settings)
 function applyStyle() {
-  document.documentElement.style.setProperty('--album-blur', state.albumBlur + 'px');
-  const root = document.documentElement.classList;
-  root.toggle('split', isSplit());
+  updateSplitLayout();
 
   // Apply CSS variables
   document.documentElement.style.setProperty('--text-color', state.textColor);
@@ -358,6 +390,10 @@ async function fetchStatus() {
   if (response.status === 204) {
     return { active: false, auth: true, data: null };
   }
+  if (!response.ok) {
+    lastError = 'Spotify playback request failed (' + response.status + ')';
+    return { active: false, auth: null, data: null };
+  }
 
   try {
     const data = await response.json();
@@ -372,7 +408,9 @@ async function fetchStatus() {
           name: data.item.name,
           artists: data.item.artists.map(a => a.name),
           duration_ms: data.item.duration_ms,
-          album_art: data.item.album.images?.[0]?.url || null,
+          album_art: data.item.album?.images?.[0]?.url || null,
+          album_name: data.item.album?.name || '',
+          album_release_date: data.item.album?.release_date || '',
         } : null,
         device: data.device ? {
           volume_percent: data.device.volume_percent,
@@ -382,7 +420,9 @@ async function fetchStatus() {
       },
     };
   } catch (e) {
-    return { active: false, auth: true, data: null };
+    console.warn('[Spotify] Invalid playback response:', e.message);
+    lastError = 'Invalid Spotify playback response: ' + e.message;
+    return { active: false, auth: null, data: null };
   }
 }
 
@@ -404,9 +444,193 @@ async function fetchQueue() {
 async function sendControl(endpoint, method = 'PUT', body = null) {
   lastActiveAt = Date.now();
   lastDeviceCheck = 0;
-  await spotifyApi(endpoint, method, body);
+  const response = await spotifyApi(endpoint, method, body);
   // Show the result soon even if polling had slowed down
   if (pollTimer && Date.now() >= rateLimitedUntil) scheduleNextPoll(jitter(1500));
+  return response;
+}
+
+function updatePcMediaAvailability() {
+  const message = state.showPcMedia && !mediaProvider
+    ? (mediaProviderRetryTimer ? '' : 'PC media provider unavailable.')
+    : state.showPcMedia ? mediaProviderProblem : '';
+  dom.pcMediaError.textContent = message;
+  dom.pcMediaError.hidden = !message;
+}
+
+function discoverPcMedia() {
+  if (!state.showPcMedia) {
+    clearTimeout(mediaProviderRetryTimer);
+    mediaProviderRetryTimer = null;
+    mediaProviderRetryAttempts = 0;
+  } else if (!mediaProvider && !mediaProviderRetryTimer && mediaProviderRetryAttempts < 20) {
+    if (window.plugins?.Mediadataprovider) {
+      initPcMedia();
+      return;
+    }
+    mediaProviderRetryAttempts++;
+    mediaProviderRetryTimer = setTimeout(() => {
+      mediaProviderRetryTimer = null;
+      discoverPcMedia();
+    }, 250);
+  }
+  updatePcMediaAvailability();
+}
+
+function initPcMedia() {
+  const provider = window.plugins?.Mediadataprovider;
+  if (!provider) {
+    console.warn('[PC media] iCUE media provider is unavailable.');
+    mediaProvider = null;
+    updatePcMediaAvailability();
+    reconcilePcMedia();
+    return;
+  }
+  if (typeof provider.triggerPlayPause !== 'function') {
+    console.warn('[PC media] Provider does not support play/pause.');
+    mediaProvider = null;
+    updatePcMediaAvailability();
+    reconcilePcMedia();
+    return;
+  }
+  clearTimeout(mediaProviderRetryTimer);
+  mediaProviderRetryTimer = null;
+  mediaProviderRetryAttempts = 0;
+  mediaProvider = provider;
+  if (connectedMediaProvider !== provider) {
+    mediaProviderProblem = '';
+    ['songNameChanged', 'artistChanged', 'albumChanged', 'thumbnailChanged', 'isPlayingChanged'].forEach(name => {
+      if (!provider[name] || typeof provider[name].connect !== 'function') {
+        console.warn('[PC media] Missing provider signal:', name);
+        mediaProviderProblem = 'PC media updates unavailable.';
+        return;
+      }
+      try {
+        provider[name].connect(reconcilePcMedia);
+      } catch (e) {
+        console.warn('[PC media] Could not connect signal ' + name + ':', e.message);
+        mediaProviderProblem = 'PC media updates unavailable.';
+      }
+    });
+    connectedMediaProvider = provider;
+  }
+  updatePcMediaAvailability();
+  reconcilePcMedia();
+}
+
+function setSpotifyErrorNotice(message) {
+  dom.spotifyError.textContent = message;
+  dom.spotifyError.hidden = !message;
+}
+
+function showPcMediaIfAvailable() {
+  if (!state.showPcMedia || !mediaProvider || spotifyStatus === 'playing') return false;
+  if (!mediaProvider.isPlaying && !(pcMediaSelected && mediaProvider.songName)) return false;
+
+  pcMediaSelected = true;
+  displaySource = 'pc';
+  dom.player.classList.remove('idle-empty');
+  dom.player.classList.add('pc-media');
+  dom.mediaSource.hidden = false;
+  renderTrackInfo({
+    name: mediaProvider.songName || 'Unknown track',
+    artists: mediaProvider.artist ? [mediaProvider.artist] : [],
+    album_name: mediaProvider.album || '',
+    album_art: mediaProvider.thumbnail || null,
+  });
+  dom.playIcon.classList.toggle('state-hidden', !!mediaProvider.isPlaying);
+  dom.pauseIcon.classList.toggle('state-hidden', !mediaProvider.isPlaying);
+  setSpotifyErrorNotice(spotifyStatus === 'error' || spotifyStatus === 'noauth' ? spotifyError : '');
+  updatePcSpotifyStatus();
+  showState('player');
+  return true;
+}
+
+function updatePcSpotifyStatus() {
+  if (spotifyResumePending) {
+    dom.btnPcSpotify.disabled = true;
+    return;
+  }
+  if (spotifyStatus === 'no-device') {
+    dom.pcSpotifyStatus.textContent = 'Open Spotify on a device, then press play';
+  } else if (spotifyStatus === 'noauth') {
+    dom.pcSpotifyStatus.textContent = 'Configure Spotify in widget settings';
+  } else if (spotifyStatus === 'error') {
+    dom.pcSpotifyStatus.textContent = 'Spotify is unavailable';
+  } else {
+    dom.pcSpotifyStatus.textContent = 'Ready when you are';
+  }
+  dom.btnPcSpotify.disabled = spotifyResumePending || spotifyStatus === 'noauth' || spotifyStatus === 'error';
+}
+
+async function resumeSpotifyFromPc() {
+  if (spotifyResumePending) return;
+  if (Date.now() < rateLimitedUntil) {
+    dom.pcSpotifyStatus.textContent = 'Spotify is rate limited; try again later';
+    return;
+  }
+  spotifyResumePending = true;
+  dom.btnPcSpotify.disabled = true;
+  try {
+    if (spotifyStatus === 'no-device' || spotifyStatus === 'inactive' || spotifyStatus === 'unknown') {
+      dom.pcSpotifyStatus.textContent = 'Looking for a Spotify device...';
+      const device = await findDevice();
+      if (displaySource !== 'pc' || spotifyStatus === 'playing') return;
+      if (!device) {
+        dom.pcSpotifyStatus.textContent = device === null
+          ? 'Open Spotify on a device, then press play'
+          : (lastError || 'Spotify device lookup failed');
+        return;
+      }
+      idleDeviceId = device.id;
+      spotifyStatus = 'inactive-device';
+    }
+    dom.pcSpotifyStatus.textContent = 'Starting Spotify...';
+    const query = idleDeviceId ? '?device_id=' + encodeURIComponent(idleDeviceId) : '';
+    const response = await sendControl('/me/player/play' + query);
+    if (!response || !response.ok) {
+      dom.pcSpotifyStatus.textContent = response
+        ? 'Spotify could not start playback (' + response.status + ')'
+        : (lastError || 'Spotify could not start playback');
+    }
+  } finally {
+    spotifyResumePending = false;
+    dom.btnPcSpotify.disabled = spotifyStatus === 'noauth' || spotifyStatus === 'error';
+  }
+}
+
+function restoreSpotifyView() {
+  displaySource = 'spotify';
+  dom.player.classList.remove('pc-media');
+  dom.mediaSource.hidden = true;
+  setSpotifyErrorNotice('');
+  if (spotifyStatus === 'error') {
+    dom.offlineDetail.textContent = spotifyError;
+    showState('offline');
+  } else if (spotifyStatus === 'noauth') {
+    showState('noauth');
+  } else if (spotifyStatus === 'no-device') {
+    showState('nodevice');
+  } else if (spotifyStatus === 'inactive-device') {
+    showIdle();
+  } else if (currentPlayback?.item) {
+    updatePlayback(currentPlayback);
+    showState('player');
+  } else {
+    showState('loading');
+  }
+}
+
+function reconcilePcMedia() {
+  if (!state.showPcMedia || !mediaProvider?.songName) pcMediaSelected = false;
+  if (showPcMediaIfAvailable()) return;
+  if (displaySource === 'pc') restoreSpotifyView();
+}
+
+function showSpotifyFailure(message) {
+  spotifyStatus = 'error';
+  spotifyError = message;
+  if (!showPcMediaIfAvailable()) restoreSpotifyView();
 }
 
 // ── Polling ───────────────────────────────────────────────────────
@@ -451,8 +675,7 @@ async function runPoll() {
   } catch (e) {
     console.warn('[Spotify] Poll error:', e);
     lastError = 'Unexpected error: ' + e.message;
-    dom.offlineDetail.textContent = lastError;
-    showState('offline');
+    showSpotifyFailure(lastError);
     scheduleNextPoll(jitter(Math.max(currentInterval, 5000)));
   }
 }
@@ -460,18 +683,16 @@ async function runPoll() {
 async function runPollInner() {
   const waitLeft = rateLimitedUntil - Date.now();
   if (waitLeft > 0) {
-    // Leave the current view in place if there is one; otherwise explain
-    if (!liveData) {
-      dom.offlineDetail.textContent = 'Rate limited by Spotify ' + rateLimitInfo + '. Next attempt in ' + formatWait(waitLeft) + '. ' + requestStats();
-      showState('offline');
-    }
+    showSpotifyFailure('Rate limited by Spotify ' + rateLimitInfo + '. Next attempt in ' + formatWait(waitLeft) + '. ' + requestStats());
     scheduleNextPoll(Math.min(waitLeft + 500, 30000));
     return;
   }
 
   // Check if credentials are configured
   if (!state.clientId || !state.refreshToken) {
-    showState('noauth');
+    spotifyStatus = 'noauth';
+    spotifyError = 'Spotify is not configured.';
+    if (!showPcMediaIfAvailable()) restoreSpotifyView();
     scheduleNextPoll(jitter(currentInterval));
     return;
   }
@@ -485,38 +706,46 @@ async function runPollInner() {
       // Back off aggressively
       currentInterval = Math.min(currentInterval * 2, 60000);
     }
-    if (!(liveData && Date.now() < rateLimitedUntil)) {
-      dom.offlineDetail.textContent = lastError || 'No response from Spotify (no details available)';
-      showState('offline');
-    }
+    showSpotifyFailure(lastError || 'No response from Spotify (no details available)');
     scheduleNextPoll(jitter(currentInterval));
     return;
   }
 
   // Successful request — reset error counters
   consecutiveErrors = 0;
+  spotifyError = '';
+  setSpotifyErrorNotice('');
   if (rateLimitHits && Date.now() - lastRateLimitAt > RATE_LIMIT_DECAY_MS) { rateLimitHits = 0; saveNet(); }
 
   if (!result.active || !result.data) {
+    spotifyStatus = 'inactive';
+    showPcMediaIfAvailable();
     // No active playback. Spotify drops the active session after a while
     // even when the app is open, so look for any available device.
     // The device list is cached so an idle widget sends one request per poll, not two
     if (Date.now() - lastDeviceCheck >= DEVICE_CHECK_MS) {
       const found = await findDevice();
-      if (found !== undefined) { lastDeviceCheck = Date.now(); cachedDevice = found; }
+      if (found === undefined) {
+        showSpotifyFailure(lastError || 'Spotify device lookup failed.');
+        scheduleNextPoll(jitter(currentInterval));
+        return;
+      }
+      lastDeviceCheck = Date.now();
+      cachedDevice = found;
     }
     const device = cachedDevice;
     if (device) {
       idleDeviceId = device.id;
       isSessionAlive = true;
       isPaused = true;
-      showIdle();
+      spotifyStatus = 'inactive-device';
     } else {
       idleDeviceId = null;
       isSessionAlive = false;
       isPaused = false;
-      showState('nodevice');
+      spotifyStatus = 'no-device';
     }
+    if (!showPcMediaIfAvailable()) restoreSpotifyView();
     currentInterval = getAdaptiveInterval();
     scheduleNextPoll(jitter(currentInterval));
     return;
@@ -530,12 +759,12 @@ async function runPollInner() {
   lastDeviceCheck = 0;   // re-check devices the next time playback stops
 
   liveData = true;
+  spotifyStatus = result.data.is_playing ? 'playing' : 'paused';
+  if (spotifyStatus === 'playing') pcMediaSelected = false;
   updatePlayback(result.data);
-  if (queueVisible()) {
-    showState(state.viewMode === 'queue' ? 'queue' : 'player');
-    await refreshQueue(result.data.item?.id);
-  } else {
+  if (!showPcMediaIfAvailable()) {
     showState('player');
+    if (queueVisible()) await refreshQueue(result.data.item?.id);
   }
 
   // Use adaptive interval
@@ -552,24 +781,30 @@ async function findDevice() {
       const devices = data.devices || [];
       return devices.find(d => d.is_active) || devices.find(d => d.type === 'Computer') || devices[0] || null;
     }
+    if (response) lastError = 'Spotify device lookup failed (' + response.status + ')';
   } catch (e) {
     console.warn('[Spotify] Device lookup failed:', e.message);
+    lastError = 'Spotify device lookup failed: ' + e.message;
   }
-  return undefined;   // lookup failed: keep the previous result
+  return undefined;
 }
 
 // A device exists but nothing is playing: show the last track as paused
 function showIdle() {
-  if (currentPlayback) {
+  const hasTrack = !!currentPlayback?.item;
+  dom.player.classList.toggle('idle-empty', !hasTrack);
+  if (hasTrack) {
     updatePlayback({ ...currentPlayback, is_playing: false });
   } else {
-    dom.trackName.textContent = 'Nothing playing';
-    dom.trackArtist.textContent = '';
+    setTrackText(dom.trackName, 'Nothing playing');
+    setTrackText(dom.trackArtist, 'Start something on Spotify');
+    setTrackText(dom.trackAlbum, '');
+    dom.trackAlbum.hidden = true;
     dom.playIcon.classList.remove('state-hidden');
     dom.pauseIcon.classList.add('state-hidden');
   }
-  showState(state.viewMode === 'queue' ? 'queue' : 'player');
-  if (queueVisible() && !currentPlayback) renderQueue([]);
+  showState('player');
+  if (queueVisible() && !hasTrack) renderQueue([]);
 }
 
 // Handle 429 rate-limit responses with exponential backoff
@@ -593,12 +828,19 @@ let shownState = 'loading';
 function showState(name) {
   shownState = name;
   const states = ['loading', 'offline', 'nodevice', 'noauth', 'player', 'queue'];
-  // Split view shows the player and the queue together
-  const split = isSplit() && (name === 'player' || name === 'queue');
+  const playerOrQueue = name === 'player' || name === 'queue';
+  const split = updateSplitLayout() && playerOrQueue;
+  const pcSplit = name === 'player' && displaySource === 'pc'
+    && window.innerWidth >= 700 && window.innerWidth <= 999 && window.innerHeight > 500
+    && !document.documentElement.classList.contains('preview-mode');
+  document.documentElement.classList.toggle('pc-split', pcSplit);
+  dom.pcSpotifyPanel.hidden = !pcSplit;
+  const fullIdle = isSplit() && !split && playerOrQueue;
+  const visibleState = fullIdle ? 'player' : name;
   states.forEach(s => {
     const el = dom[s];
     if (el) {
-      if (s === name || (split && (s === 'player' || s === 'queue'))) {
+      if (s === visibleState || (split && (s === 'player' || s === 'queue'))) {
         el.classList.remove('state-hidden');
         el.removeAttribute('hidden');
       } else {
@@ -607,21 +849,114 @@ function showState(name) {
       }
     }
   });
+  if (visibleState === 'player') scheduleScrollMeasurement();
 }
 
 // ── Playback Update ───────────────────────────────────────────────
+function setTrackText(field, text) {
+  const content = field.firstElementChild;
+  if (content.textContent === text) return;
+  field.classList.remove('is-scrolling');
+  content.textContent = text;
+  scheduleScrollMeasurement();
+}
+
+function scheduleScrollMeasurement() {
+  if (scrollMeasureFrame !== null) return;
+  scrollMeasureFrame = requestAnimationFrame(() => {
+    scrollMeasureFrame = null;
+    [dom.trackName, dom.trackArtist, dom.trackAlbum].forEach(field => {
+      const width = field.getBoundingClientRect().width;
+      if (!width || field.hidden) return;
+      const distance = Math.max(0, field.firstElementChild.getBoundingClientRect().width - width);
+      if (distance <= 0.5) {
+        field.classList.remove('is-scrolling');
+        return;
+      }
+      const distanceValue = distance.toFixed(2) + 'px';
+      if (field.style.getPropertyValue('--scroll-distance') !== distanceValue) {
+        field.style.setProperty('--scroll-distance', distanceValue);
+        field.style.setProperty('--scroll-duration', Math.max(4, distance / 30 / 0.76).toFixed(2) + 's');
+      }
+      field.classList.add('is-scrolling');
+    });
+  });
+}
+
+function updateAlbumGradient() {
+  const generation = ++backgroundArtGeneration;
+  const rootStyle = document.documentElement.style;
+  rootStyle.removeProperty('--album-gradient-color');
+  if (!state.albumColors || !currentArt) return;
+  if (currentArt === cachedColorArt && cachedArtColor) {
+    rootStyle.setProperty('--album-gradient-color', cachedArtColor);
+    return;
+  }
+
+  const art = currentArt;
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.onload = () => {
+    if (generation !== backgroundArtGeneration) return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 32;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('Canvas is unavailable');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let red = 0, green = 0, blue = 0, weight = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const alpha = pixels[i + 3] / 255;
+        red += pixels[i] * alpha;
+        green += pixels[i + 1] * alpha;
+        blue += pixels[i + 2] * alpha;
+        weight += alpha;
+      }
+      if (!weight) throw new Error('Artwork is transparent');
+      cachedColorArt = art;
+      cachedArtColor = `rgb(${Math.round(red / weight * 0.35)}, ${Math.round(green / weight * 0.35)}, ${Math.round(blue / weight * 0.35)})`;
+      rootStyle.setProperty('--album-gradient-color', cachedArtColor);
+    } catch (error) {
+      console.warn('[Spotify] Could not read artwork colours:', error.message);
+    }
+  };
+  image.onerror = () => {
+    if (generation === backgroundArtGeneration) console.warn('[Spotify] Could not load artwork colours.');
+  };
+  image.src = art;
+}
+
+function renderTrackInfo(item) {
+  setTrackText(dom.trackName, item.name || '-');
+  setTrackText(dom.trackArtist, item.artists ? item.artists.join(', ') : '-');
+  const releaseYear = typeof item.album_release_date === 'string'
+    ? item.album_release_date.match(/^\d{4}(?=-|$)/)?.[0] : null;
+  const album = [item.album_name, releaseYear].filter(Boolean).join(' · ');
+  setTrackText(dom.trackAlbum, album);
+  dom.trackAlbum.hidden = !album;
+
+  const art = item.album_art || null;
+  dom.albumCover.classList.toggle('has-art', !!art);
+  if (art !== currentArt) {
+    currentArt = art;
+    if (currentArt) {
+      document.documentElement.style.setProperty('--album-art', `url(${JSON.stringify(currentArt)})`);
+    } else {
+      document.documentElement.style.removeProperty('--album-art');
+    }
+    updateAlbumGradient();
+  }
+}
+
 function updatePlayback(data) {
   currentPlayback = data;
-  
-  // Track info
+  displaySource = 'spotify';
+  dom.player.classList.remove('pc-media');
+  dom.mediaSource.hidden = true;
   if (data.item) {
-    dom.trackName.textContent = data.item.name || '-';
-    dom.trackArtist.textContent = data.item.artists ? data.item.artists.join(', ') : '-';
-
-    if (data.item.album_art && data.item.album_art !== currentArt) {
-      currentArt = data.item.album_art;
-      document.documentElement.style.setProperty('--album-art', `url("${currentArt}")`);
-    }
+    dom.player.classList.remove('idle-empty');
+    renderTrackInfo(data.item);
   }
   
   // Play/Pause button
@@ -668,7 +1003,13 @@ async function refreshQueue(trackId) {
   if (!trackChanged && Date.now() - lastQueueFetch < QUEUE_REFRESH_MS) return;
   lastQueueFetch = Date.now();
   const items = await fetchQueue();
-  if (!items) return;
+  if (!items) {
+    if (queueJson === null) {
+      dom.queueEmpty.textContent = 'Queue unavailable';
+      dom.queueEmpty.hidden = false;
+    }
+    return;
+  }
   lastQueueTrackId = trackId;
   renderQueue(items, trackChanged);
 }
@@ -684,6 +1025,7 @@ function renderQueue(items, resetScroll = true) {
   queueJson = json;
   const scrollTop = dom.queueList.scrollTop;
   dom.queueList.textContent = '';
+  dom.queueEmpty.textContent = 'Queue is empty';
   dom.queueEmpty.hidden = items.length > 0;
   items.forEach((t) => {
     const li = document.createElement('li');
@@ -712,7 +1054,7 @@ function renderQueue(items, resetScroll = true) {
 // localStorage and shown straight away on load, until the first poll answers.
 const SNAPSHOT_KEY = 'spotify:snapshot';
 const SNAPSHOT_MAX_AGE_MS = 60 * 60 * 1000;
-const SNAPSHOT_STYLE_KEYS = ['viewMode', 'splitView', 'albumBlur', 'backgroundColor', 'bgTransparency',
+const SNAPSHOT_STYLE_KEYS = ['splitView', 'showPcMedia', 'albumColors', 'backgroundColor', 'bgTransparency',
   'songInfoColor', 'playBtnColor', 'prevNextColor', 'activeBtnColor', 'barFillColor'];
 let lastSnapshotAt = 0;
 let liveData = false;   // true once Spotify has answered; a restored snapshot must not be re-saved as fresh
@@ -754,11 +1096,7 @@ function restoreSnapshot() {
   }
   updatePlayback(pb);
   if (queueVisible()) renderQueue(snap.queue || []);
-  if (state.viewMode === 'queue') {
-    showState('queue');
-  } else {
-    showState('player');
-  }
+  showState('player');
   return true;
 }
 
@@ -785,6 +1123,10 @@ setInterval(() => {
 
 // ── Controls ──────────────────────────────────────────────────────
 dom.btnPlay.addEventListener('click', async () => {
+  if (displaySource === 'pc' && mediaProvider) {
+    mediaProvider.triggerPlayPause();
+    return;
+  }
   if (currentPlayback?.is_playing) {
     await sendControl('/me/player/pause', 'PUT');
   } else {
@@ -793,6 +1135,8 @@ dom.btnPlay.addEventListener('click', async () => {
     await sendControl('/me/player/play' + q, 'PUT');
   }
 });
+
+dom.btnPcSpotify.addEventListener('click', resumeSpotifyFromPc);
 
 dom.btnNext.addEventListener('click', async () => {
   await sendControl('/me/player/next', 'POST');
@@ -903,9 +1247,16 @@ function formatTime(ms) {
 }
 
 // ── Init ──────────────────────────────────────────────────────────
+if (document.fonts) document.fonts.addEventListener('loadingdone', scheduleScrollMeasurement);
+window.pluginMediadataproviderEvents = { onInitialized: initPcMedia };
+if (window.pluginMediadataprovider_initialized) initPcMedia();
+
 // Show the last known view straight away; "Connecting..." only when there is nothing saved
 snapshotShown = restoreSnapshot();
 if (!snapshotShown) showState('loading');
+discoverPcMedia();
+updatePcMediaAvailability();
+reconcilePcMedia();
 
 // Start after a short delay to let iCUE settings apply
 setTimeout(() => {

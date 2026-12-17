@@ -23,7 +23,9 @@
     { "type": "url", "domain": "energyzero.nl" },
     { "type": "url", "domain": "spot-hinta.fi" },
     { "type": "url", "domain": "apidatos.ree.es" },
-    { "type": "url", "domain": "octopus.energy" }
+    { "type": "url", "domain": "octopus.energy" },
+    { "type": "url", "domain": "github.com" },
+    { "type": "url", "domain": "api.github.com" }
   ],
   "supported_devices": [
     {

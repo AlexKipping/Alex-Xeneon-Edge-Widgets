@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Spotify layout checks</title>
+</head>
+<body>
+  <h1>Spotify layout checks</h1>
+  <pre id="results">Running...</pre>
+  <script>
+    (async () => {
+      const results = [];
+      function check(name, condition) {
+        results.push((condition ? 'PASS ' : 'FAIL ') + name);
+      }
+      function near(actual, expected) {
+        return Math.abs(actual - expected) < 1;
+      }
+      const manifest = await (await fetch('../xe-player-for-spotify/manifest.json', { cache: 'no-store' })).json();
+      check('media dependency supports the installed Media 1.0 provider',
+        manifest.required_plugins.includes('widgetbuilder.mediadataprovider:Media:1.0'));
+      await Promise.all(['styles/main.css', 'scripts/main.js'].map(path =>
+        fetch('../xe-player-for-spotify/' + path, { cache: 'reload' })));
+      async function openWidget(width, height) {
+        localStorage.removeItem('spotify:snapshot');
+        const frame = document.createElement('iframe');
+        frame.style.cssText = `position:absolute;left:-10000px;top:0;width:${width}px;height:${height}px;border:0`;
+        document.body.appendChild(frame);
+        await new Promise(resolve => {
+          frame.onload = resolve;
+          frame.src = '../xe-player-for-spotify/index.html?check=' + Date.now();
+        });
+        const w = frame.contentWindow;
+        w.startPolling = () => {};
+        w.eval('clearTimeout(pollTimeout); pollTimeout = null; pollTimer = null;');
+        w.updatePlayback({
+          item: {
+            id: 'test',
+            name: 'Test track',
+            artists: ['Test artist'],
+            album_name: 'Test album',
+            album_release_date: '2022',
+            album_art: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg"/%3E',
+            duration_ms: 180000
+          },
+          is_playing: true,
+          progress_ms: 30000
+        });
+        w.showState('player');
+        return { frame, w, d: frame.contentDocument };
+      }
+      function checkTimeline(label, widget) {
+        const bar = widget.d.getElementById('progress-bar').getBoundingClientRect();
+        const player = widget.d.getElementById('player').getBoundingClientRect();
+        const times = widget.d.getElementById('progress-time').children;
+        check(label + ' timeline inset', near(bar.left - player.left, player.width * 0.05)
+          && near(bar.right, player.right - player.width * 0.05));
+        check(label + ' timestamps aligned with timeline',
+          near(times[0].getBoundingClientRect().left, bar.left)
+          && near(times[1].getBoundingClientRect().right, bar.right));
+      }
+      async function settleLayout(w) {
+        await w.document.fonts.ready;
+        await new Promise(resolve => w.requestAnimationFrame(() => w.requestAnimationFrame(resolve)));
+      }
+      async function checkScrolling(label, widget) {
+        const { w, d } = widget;
+        const fields = ['track-name', 'track-artist', 'track-album'];
+        const long = {
+          name: 'A very long media title that cannot fit in a single line of the player',
+          artists: ['An unusually long artist name that cannot fit in a single line'],
+          album_name: 'An unusually long album name that cannot fit in a single line',
+          album_release_date: '2022'
+        };
+        w.renderTrackInfo(long);
+        await settleLayout(w);
+        const animations = fields.map(id => d.getElementById(id).getAnimations({ subtree: true })[0]);
+        for (let i = 0; i < fields.length; i++) {
+          const field = d.getElementById(fields[i]);
+          const animation = animations[i];
+          if (!animation) {
+            check(label + ' ' + fields[i] + ' reveals its full text', false);
+            continue;
+          }
+          animation.pause();
+          animation.currentTime = 0;
+          await settleLayout(w);
+          const start = animation.effect.target.getBoundingClientRect().left;
+          animation.currentTime = animation.effect.getComputedTiming().duration * 0.9;
+          await settleLayout(w);
+          const text = animation.effect.target.getBoundingClientRect();
+          check(label + ' ' + fields[i] + ' reveals its full text',
+            start - text.left > 10 && text.right <= field.getBoundingClientRect().right + 1);
+        }
+        w.renderTrackInfo(long);
+        await settleLayout(w);
+        check(label + ' unchanged metadata does not restart scrolling',
+          animations.every((animation, i) => animation
+            && d.getElementById(fields[i]).getAnimations({ subtree: true })[0] === animation));
+        w.renderTrackInfo({ ...long, name: long.name + ' and more' });
+        await settleLayout(w);
+        check(label + ' changed title restarts scrolling',
+          !!d.getElementById('track-name').getAnimations({ subtree: true })[0]
+            && d.getElementById('track-name').getAnimations({ subtree: true })[0] !== animations[0]);
+        w.renderTrackInfo({ name: 'Short', artists: ['Artist'], album_name: 'Album' });
+        await settleLayout(w);
+        check(label + ' short metadata remains still',
+          fields.every(id => d.getElementById(id).getAnimations({ subtree: true }).length === 0));
+        w.renderTrackInfo({ name: 'Short', artists: ['Artist'] });
+        check(label + ' missing album remains hidden', d.getElementById('track-album').hidden);
+      }
+
+      const medium = await openWidget(840, 696);
+      const { w, d } = medium;
+      const background = () => w.getComputedStyle(d.getElementById('album-bg'), '::before');
+      check('background is a gradient, not album artwork',
+        background().backgroundImage.includes('gradient') && !background().backgroundImage.includes('url('));
+      check('album cover remains unblurred', w.getComputedStyle(d.getElementById('album-cover')).filter === 'none');
+      d.documentElement.style.setProperty('--bg-transparency', '100%');
+      check('background transparency applies to the gradient', background().opacity === '0');
+      d.documentElement.style.setProperty('--bg-transparency', '0%');
+      w.backgroundColor = '#2040d0';
+      w.activeBtnColor = '#00ff00';
+      w.applySettings();
+      const blueBackground = background().backgroundImage;
+      w.activeBtnColor = '#ff0000';
+      w.applySettings();
+      check('gradient does not change with active button color', background().backgroundImage === blueBackground);
+      w.backgroundColor = '#d04020';
+      w.applySettings();
+      check('background color changes the gradient', background().backgroundImage !== blueBackground);
+      w.backgroundColor = '#121212';
+      w.activeBtnColor = '#1db954';
+      w.applySettings();
+      const artwork = color => 'data:image/svg+xml,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/></svg>`);
+      const trackWithArt = art => ({ name: 'Track', artists: ['Artist'], album_art: art });
+      const waitForArt = () => new Promise(resolve => setTimeout(resolve, 200));
+      const fixedBackground = background().backgroundImage;
+      check('album colours replaces the blur setting',
+        !!d.querySelector('meta[name="x-icue-property"][content="albumColors"]')
+          && !d.querySelector('meta[name="x-icue-property"][content="albumBlur"]'));
+      w.renderTrackInfo(trackWithArt(artwork('#f02020')));
+      await waitForArt();
+      check('album colours disabled keeps the selected background', background().backgroundImage === fixedBackground);
+      w.albumColors = true;
+      w.applySettings();
+      await waitForArt();
+      const redBackground = background().backgroundImage;
+      const gradientColor = () => w.getComputedStyle(d.documentElement)
+        .getPropertyValue('--album-gradient-color').match(/\d+/g)?.map(Number) || [];
+      const redColor = gradientColor();
+      check('album colours enabled changes the gradient',
+        redBackground !== fixedBackground && redColor[0] > redColor[2]);
+      w.renderTrackInfo(trackWithArt(artwork('#2030f0')));
+      await waitForArt();
+      const blueColor = gradientColor();
+      check('new artwork changes the gradient', background().backgroundImage !== redBackground
+        && background().backgroundImage !== fixedBackground && blueColor[2] > blueColor[0]);
+      w.renderTrackInfo(trackWithArt(null));
+      await waitForArt();
+      check('missing artwork restores the selected background', background().backgroundImage === fixedBackground);
+      w.renderTrackInfo(trackWithArt('../missing-artwork.png'));
+      await waitForArt();
+      check('unreadable artwork restores the selected background', background().backgroundImage === fixedBackground);
+      w.renderTrackInfo(trackWithArt(artwork('#f02020')));
+      w.renderTrackInfo(trackWithArt(null));
+      await waitForArt();
+      check('late artwork cannot replace the missing-art fallback', background().backgroundImage === fixedBackground);
+      w.renderTrackInfo(trackWithArt(artwork('#f02020')));
+      await waitForArt();
+      w.albumColors = false;
+      w.applySettings();
+      check('turning album colours off immediately restores the selected background',
+        background().backgroundImage === fixedBackground);
+      checkTimeline('medium', medium);
+      await checkScrolling('medium', medium);
+
+      w.splitView = true;
+      w.applySettings();
+      check('split view appears immediately', !d.getElementById('queue').hidden
+        && near(d.getElementById('player').getBoundingClientRect().height, 348));
+      check('queue shows a loading message before the first response',
+        !d.getElementById('queue-empty').hidden
+        && d.getElementById('queue-empty').textContent.toLowerCase().includes('loading'));
+      checkTimeline('split', medium);
+      await checkScrolling('split', medium);
+      w.fetchQueue = async () => null;
+      await w.refreshQueue('test');
+      check('queue lookup failure is visible', d.getElementById('queue-empty').textContent === 'Queue unavailable');
+      w.fetchQueue = async () => [];
+      await w.refreshQueue('test');
+      check('empty queue response replaces failure', d.getElementById('queue-empty').textContent === 'Queue is empty');
+      w.showState('player');
+      w.splitView = false;
+      w.applySettings();
+      check('full view returns immediately', d.getElementById('queue').hidden
+        && near(d.getElementById('player').getBoundingClientRect().height, 696));
+      w.showState('noauth');
+      w.splitView = true;
+      w.applySettings();
+      check('split setting preserves status screens',
+        d.getElementById('queue').hidden && !d.getElementById('state-noauth').hidden);
+      w.eval('spotifyStatus = "paused"');
+      w.plugins = {};
+      w.showPcMedia = true;
+      w.applySettings();
+      check('provider initialization does not immediately show unavailable',
+        d.getElementById('pc-media-error').hidden);
+      const callbacks = [];
+      const signal = { connect(callback) { callbacks.push(callback); } };
+      let pcPlayPauseCalls = 0;
+      w.plugins.Mediadataprovider = {
+        songName: 'PC track', artist: 'PC artist', album: 'PC album', isPlaying: true,
+        triggerPlayPause() { pcPlayPauseCalls++; },
+        songNameChanged: signal, artistChanged: signal, albumChanged: signal,
+        thumbnailChanged: signal, isPlayingChanged: signal
+      };
+      await new Promise(resolve => setTimeout(resolve, 750));
+      check('late provider is discovered without an initialization event',
+        d.getElementById('track-name').textContent === 'PC track'
+        && !d.getElementById('player').hidden
+        && d.getElementById('pc-media-error').hidden);
+      const spotifyPanel = d.getElementById('pc-spotify-panel');
+      const spotifyButton = d.getElementById('btn-pc-spotify');
+      check('medium PC media shows a small player above the Spotify control',
+        d.getElementById('queue').hidden && !!spotifyPanel && !spotifyPanel.hidden
+        && near(d.getElementById('player').getBoundingClientRect().height, 348)
+        && near(spotifyPanel.getBoundingClientRect().height, 348));
+      w.splitView = false;
+      w.applySettings();
+      check('medium PC media keeps the Spotify control when split is disabled',
+        !!spotifyPanel && !spotifyPanel.hidden
+        && near(d.getElementById('player').getBoundingClientRect().height, 348));
+      w.eval('spotifyStatus = "no-device"');
+      w.showPcMediaIfAvailable();
+      check('Spotify control explains when no device is available',
+        !!spotifyButton
+        && spotifyPanel.textContent.toLowerCase().includes('device'));
+      let deviceChecks = 0;
+      w.findDevice = async () => { deviceChecks++; return null; };
+      if (spotifyButton) spotifyButton.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      check('Spotify control retries device discovery on demand', deviceChecks === 1);
+      w.eval('spotifyStatus = "paused"');
+      w.showPcMediaIfAvailable();
+      let spotifyRequest = null;
+      w.spotifyApi = async (endpoint, method) => {
+        spotifyRequest = { endpoint, method };
+        return { ok: true, status: 204 };
+      };
+      if (spotifyButton) spotifyButton.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      check('Spotify control resumes playback without replacing PC media early',
+        !!spotifyRequest && spotifyRequest.endpoint === '/me/player/play'
+        && spotifyRequest.method === 'PUT'
+        && d.getElementById('track-name').textContent === 'PC track');
+      w.spotifyApi = async () => ({ ok: false, status: 403 });
+      if (spotifyButton) spotifyButton.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      check('Spotify control reports playback errors',
+        d.getElementById('pc-spotify-status')?.textContent.includes('403'));
+      let finishResume;
+      let resumeRequests = 0;
+      w.spotifyApi = () => {
+        resumeRequests++;
+        return new Promise(resolve => { finishResume = resolve; });
+      };
+      if (spotifyButton) spotifyButton.click();
+      callbacks[0]();
+      if (spotifyButton) spotifyButton.click();
+      check('PC media updates cannot trigger duplicate Spotify resume requests',
+        !!spotifyButton && spotifyButton.disabled && resumeRequests === 1
+        && d.getElementById('pc-spotify-status').textContent.includes('Starting'));
+      if (finishResume) finishResume({ ok: true, status: 204 });
+      await new Promise(resolve => setTimeout(resolve, 50));
+      w.plugins.Mediadataprovider.songName = 'A very long PC media title that does not fit in the available player width';
+      w.plugins.Mediadataprovider.artist = 'A very long PC media artist name that does not fit in the available width';
+      w.plugins.Mediadataprovider.album = 'A very long PC media album name that does not fit in the available width';
+      callbacks[0]();
+      await settleLayout(w);
+      const pcFields = ['track-name', 'track-artist', 'track-album'];
+      const pcAnimations = pcFields.map(id => d.getElementById(id).getAnimations({ subtree: true })[0]);
+      check('long PC media metadata scrolls', pcAnimations.every(Boolean));
+      callbacks[0]();
+      await settleLayout(w);
+      check('unchanged PC media signals do not restart scrolling',
+        pcAnimations.every((animation, i) => animation
+          && d.getElementById(pcFields[i]).getAnimations({ subtree: true })[0] === animation));
+      d.getElementById('btn-play').click();
+      check('PC media play button controls the provider', pcPlayPauseCalls === 1);
+      w.eval('spotifyStatus = "playing"; pcMediaSelected = false');
+      w.updatePlayback({ item: { name: 'Spotify track', artists: ['Artist'] }, is_playing: true });
+      w.showState('player');
+      check('Spotify playback takes precedence over the PC media panel',
+        !!spotifyPanel && spotifyPanel.hidden && d.getElementById('track-name').textContent === 'Spotify track');
+      medium.frame.remove();
+
+      const small = await openWidget(840, 344);
+      checkTimeline('small', small);
+      await checkScrolling('small', small);
+      small.w.plugins = { Mediadataprovider: {
+        songName: 'PC track', isPlaying: true, triggerPlayPause() {},
+        songNameChanged: signal, artistChanged: signal, albumChanged: signal,
+        thumbnailChanged: signal, isPlayingChanged: signal
+      } };
+      small.w.eval('spotifyStatus = "paused"');
+      small.w.showPcMedia = true;
+      small.w.applySettings();
+      check('small PC media remains full size without the Spotify panel',
+        near(small.d.getElementById('player').getBoundingClientRect().height, 344)
+        && !!small.d.getElementById('pc-spotify-panel')
+        && small.d.getElementById('pc-spotify-panel').hidden);
+      small.frame.remove();
+
+      const missing = await openWidget(840, 696);
+      missing.w.plugins = {};
+      missing.w.showPcMedia = true;
+      missing.w.applySettings();
+      await new Promise(resolve => setTimeout(resolve, 5250));
+      check('missing provider is reported after initialization timeout',
+        !missing.d.getElementById('pc-media-error').hidden);
+      missing.w.plugins.Mediadataprovider = {
+        songName: 'Late event track', isPlaying: true, triggerPlayPause() {},
+        songNameChanged: signal, artistChanged: signal, albumChanged: signal,
+        thumbnailChanged: signal, isPlayingChanged: signal
+      };
+      missing.w.eval('spotifyStatus = "paused"');
+      missing.w.pluginMediadataproviderEvents.onInitialized();
+      check('provider event recovers after timeout',
+        missing.d.getElementById('track-name').textContent === 'Late event track'
+        && missing.d.getElementById('pc-media-error').hidden);
+      missing.frame.remove();
+      document.getElementById('results').textContent = results.join('\n');
+      document.title = results.some(result => result.startsWith('FAIL ')) ? 'FAIL: Spotify layout checks' : 'PASS: Spotify layout checks';
+    })().catch(error => {
+      document.title = 'ERROR: Spotify layout checks';
+      document.getElementById('results').textContent = error.stack || String(error);
+    });
+  </script>
+</body>
+</html>

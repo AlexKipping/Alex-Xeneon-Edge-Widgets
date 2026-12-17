@@ -48,7 +48,7 @@ body {
 
 /* ---- update notice (shown when a newer GitHub release exists) ---- */
 #update-notice {
-    position: absolute; top: calc(var(--u) * 1.4); right: calc(var(--u) * 1.8); z-index: 5; max-width: 60%;
+    position: absolute; bottom: calc(var(--u) * 1.4); right: calc(var(--u) * 1.8); z-index: 5; max-width: 60%;
     padding: calc(var(--u) * 0.4) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.6);
     font-size: clamp(11px, calc(var(--u) * 5), 24px); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     color: #fff; background: rgba(0, 0, 0, 0.55); cursor: pointer; pointer-events: auto; text-decoration: underline;

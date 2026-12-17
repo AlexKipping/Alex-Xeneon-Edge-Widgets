@@ -1,6 +1,6 @@
 # XE Player for Spotify: documentation
 
-Reference for the widget in `xe-player-for-spotify/`. Describes behaviour as of v1.0.9.
+Reference for version 1.0.10 of the widget in `xe-player-for-spotify/` (not yet published as a release).
 
 ## Overview
 
@@ -8,6 +8,7 @@ Unofficial Spotify player and queue for the Corsair Xeneon Edge. Requires Spotif
 
 - Manifest id: `com.alex.spotify`, package `XE-Player-for-Spotify.icuewidget`
 - Interactive widget, Windows only, iCUE 5.47+, framework 1.4.0+
+- Required iCUE plugin: `widgetbuilder.mediadataprovider:Media:1.0` (PC media fallback, off by default)
 - Supported sizes: small and medium (the manifest lists no others)
 - Permissions: `api.spotify.com`, `accounts.spotify.com`, `scdn.co` (cover art), `github.com` and `api.github.com` (update check)
 
@@ -32,16 +33,16 @@ Layout is chosen by CSS media queries on the viewport.
 
 | Size | Viewport | Layout |
 | --- | --- | --- |
-| Small | width 700-999, height <= 500 (840 x 344 tile) | Track info, controls, progress bar. No volume bar. Queue view shows 5 rows of 60 px |
-| Medium | width 700-999, height > 500 (about 840 x 696) | Larger layout with volume bar. Queue view shows 5 rows of 112 px |
+| Small | width 700-999, height <= 500 (840 x 344 tile) | Album cover, track and album info, controls, progress bar |
+| Medium | width 700-999, height > 500 (about 840 x 696) | Larger album cover and controls; optional split queue |
 | Other widths | below 700 or from 1000 up | "Size Not Supported" message |
 | iCUE preview | about 314 x 260, class `preview-mode` | vmin-based layout |
 
 ### Split view
 
-Setting `splitView` (default off). Applies only on the Medium size. The widget is divided into two halves, each laid out like the Small tile: the player in the top half and the queue in the bottom half, over one album cover. The View setting is ignored while split view is active. On Small and in the preview the setting has no effect.
+Setting `splitView` (default off). Applies only on the Medium size. The widget is divided into two halves, each laid out like the Small tile: the player in the top half and a numbered queue in the bottom half, with the next track highlighted. There is no standalone queue view. If there is no previous track to display, the idle screen fills the widget. PC media hides the queue and, on Medium, appears above a separate Spotify play control regardless of this setting. On Small and in the preview split view has no effect.
 
-Implementation: `isSplit()` in `main.js` checks the setting and the window size. `applyStyle()` toggles the `split` class on the root element. `showState()` shows both `#player` and `#queue` when `isSplit()` is true. The `.split` CSS block sits between the Medium and Small blocks in `main.css`. A `resize` listener re-evaluates it. This replaced the earlier "half mode" (two Small widgets, one showing the top and one the bottom of a shared cover), which doubled the requests to Spotify.
+Implementation: `isSplit()` in `main.js` checks the setting and the window size. `updateSplitLayout()` toggles the `split` class unless the player has no track or is displaying PC media. `showState()` shows both `#player` and `#queue` in split layout, or the full player otherwise. A `resize` listener re-evaluates the layout.
 
 ## Settings
 
@@ -49,13 +50,13 @@ Declared in `index.html`. Two groups only, because iCUE cuts off a fourth group 
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `viewMode` | tab buttons | `nowplaying` | `nowplaying` or `queue`. Ignored in split view |
 | `splitView` | switch | off | Medium size only |
-| `albumBlur` | slider 0-50 px | 0 | Blur of the album cover background |
+| `showPcMedia` | switch | off | Show iCUE PC media when Spotify is not playing |
+| `albumColors` | switch | off | Derive the background gradient from the current artwork instead of the selected background color |
 | `clientId` | text | empty | Spotify app Client ID |
 | `refreshToken` | text | empty | From the setup page |
 | `pollingInterval` | slider 1000-10000 ms | 1000 | Interval while playing |
-| `backgroundColor`, `bgTransparency` | color, slider 0-100 % | `#121212`, 0 | |
+| `backgroundColor`, `bgTransparency` | color, slider 0-100 % | `#121212`, 0 | The selected color determines the fixed gradient and is the fallback when artwork colors are unavailable; transparency applies to the background |
 | `songInfoColor`, `playBtnColor`, `prevNextColor`, `activeBtnColor`, `barFillColor` | color | white or Spotify green | |
 
 `applySettings()` runs on every iCUE settings delivery. It re-reads the values, restyles, and restarts polling.
@@ -69,8 +70,8 @@ All calls go through `spotifyApi()` in `main.js`, which counts requests, attache
 | `POST accounts.spotify.com/api/token` | Refresh token grant. Cached for the token lifetime, persisted in localStorage, shared by concurrent callers |
 | `GET /me/player` | Every poll. 204 means no active session |
 | `GET /me/player/devices` | When `/me/player` returns 204, at most once per 60 s (result cached) |
-| `GET /me/player/queue` | When the queue is visible (Queue view or split view): on track change, otherwise at most every 15 s |
-| `PUT/POST /me/player/...` | Controls: play, pause, next, previous, shuffle, repeat, seek, volume |
+| `GET /me/player/queue` | In split view while displaying Spotify: on track change, otherwise at most every 15 s |
+| `PUT/POST /me/player/...` | Spotify controls: play, pause, next, previous, shuffle, repeat, seek; volume when shown in the idle screen |
 
 Queue rows: up to 20 kept, five visible, the rest reachable by scrolling.
 
@@ -98,9 +99,15 @@ A third key, `xeSpotifyUpdateCheck`, caches the update check result.
 
 ## UI states
 
-`showState()` switches between `loading`, `offline` (with the last error text), `nodevice`, `noauth` (no Client ID or refresh token), `player` and `queue`. When playback is idle but a device exists, the last track is shown as paused and the play button targets that device by `device_id`.
+`showState()` switches between `loading`, `offline` (with the last error text), `nodevice`, `noauth` (no Client ID or refresh token), `player` and `queue`. When playback is idle but a device exists, the last track is shown as paused and the play button targets that device by `device_id`. If there is no previous track, the player shows a centered idle message and music motif with the playback controls.
 
-Progress is interpolated locally every 500 ms between polls.
+Now Playing shows the album name and release year when supplied by Spotify. Long titles, artist names and album names scroll when needed; with reduced motion enabled they can be swiped horizontally instead. Missing artwork uses a placeholder, and missing album details are omitted. The playing layout has a gradient background, an inset timeline and no volume slider. With album colors enabled, the gradient uses a darkened average of the artwork colors without displaying the artwork in the background. If artwork is missing or cannot be read, it uses the selected background color. Progress is interpolated locally every 500 ms between polls. Split-view layout changes are applied immediately; the queue updates on the next Spotify poll.
+
+### PC media fallback
+
+When enabled, iCUE's Media Data Provider supplies the PC track, artist, album, artwork and playback state. Its play/pause control is the only control shown for PC media; seek, progress, shuffle, repeat and track skipping are unavailable. On Medium, PC media occupies the upper half, with a Spotify play button underneath; on Small it fills the widget. The Spotify button resumes playback on an available Spotify device, and can retry device discovery when none is available. It cannot open the Spotify app. A PC track stays visible when paused so it can be resumed. The provider does not identify the source or supply a release year, duration or progress.
+
+Spotify continues polling in the background. A successful response reporting Spotify playback switches the display back to Spotify. When Spotify is paused or inactive, playing PC media takes over. A Spotify request failure or rate limit is shown at the bottom while PC media remains visible, and the existing retry/backoff continues; Spotify's state and priority cannot be confirmed until a request succeeds. The widget allows up to five seconds for the iCUE provider to initialize before showing an unavailable warning; an initialization event can still connect it later. PC media data is not saved in the Spotify playback snapshot.
 
 ## Update check
 
@@ -113,6 +120,8 @@ Every 30 minutes the widget checks whether the cached result is older than 6 hou
 
 ## Releasing
 
+For a local rebuild without a release, run `powershell -ExecutionPolicy Bypass -File tools\build-widgets.ps1`. Keep the output named `XE-Player-for-Spotify.icuewidget`, including when copying it to `C:\Users\alex\Documents\Alex-Xeneon-Edge-Widgets`. Do not append build or feature suffixes. Rebuilding does not bump the version or publish a release.
+
 1. Bump `version` in `manifest.json`.
 2. Run `tools/build-widgets.ps1`. It regenerates the standalone updater scripts from `common/update-check.js` and each widget manifest, then creates the `.icuewidget` ZIP packages with files at the archive root.
 3. Update the README install link and any feature text.
@@ -124,6 +133,7 @@ Every 30 minutes the widget checks whether the cached result is older than 6 hou
 
 | Version | Change |
 | --- | --- |
+| 1.0.10 (not yet published) | Album-focused Now Playing and idle layouts, scrolling metadata, fixed or album-colored gradients, removal of standalone queue mode and background blur, optional PC media with a Spotify resume control on Medium |
 | 1.0.9 | Larger update notice that appears from cache on load; `github.com` permission added |
 | 1.0.8 | OAuth state validation and callback data moved out of the URL; updater links to the matching release |
 | 1.0.7 | Split view on Medium replaces half mode (one widget instead of two); fewer API calls when idle; idle polling capped at 5 s so playback is detected quickly |

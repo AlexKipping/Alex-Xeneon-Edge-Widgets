@@ -104,7 +104,7 @@ The handball logo-verdict and Wikipedia logo caches keep the most recent 500 ent
 
 ## Update notice
 
-The update notice links to the matching XE Sports Tracker release. A cached notice appears immediately on load.
+The bottom-right update notice links to the matching XE Sports Tracker release. A cached notice appears immediately on load.
 
 ## Release steps
 

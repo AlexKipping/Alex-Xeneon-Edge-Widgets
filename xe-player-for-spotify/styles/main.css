@@ -38,7 +38,6 @@
   --accent-color: #1DB954;
   --background-color: #121212;
   --bg-transparency: 0%;
-  --album-blur: 0px;
   --song-info-color: #ffffff;
   --play-btn-color: #1DB954;
   --prev-next-color: #ffffff;
@@ -67,8 +66,7 @@ body {
   background: color-mix(in srgb, var(--background-color) calc(100% - var(--bg-transparency)), transparent);
 }
 
-/* ── ALBUM BACKGROUND ────────────────────────────────────────────
-   One cover behind the whole widget (also in split view). */
+/* ── GRADIENT BACKGROUND ───────────────────────────────────────── */
 #album-bg {
   display: block;
   position: fixed;
@@ -77,23 +75,15 @@ body {
   overflow: hidden;
 }
 
-/* Blurred cover, oversized so the blur does not fade at the edges */
 #album-bg::before {
   content: '';
   position: absolute;
-  inset: calc(var(--album-blur) * -1.5);
-  background-image: var(--album-art, none);
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-  filter: blur(var(--album-blur));
-}
-
-#album-bg::after {
-  content: '';
-  position: absolute;
   inset: 0;
-  background: rgba(0,0,0,0.5);
+  background-image: radial-gradient(ellipse at 18% 5%,
+    color-mix(in srgb, var(--album-gradient-color, var(--background-color)) 78%, white),
+    color-mix(in srgb, var(--album-gradient-color, var(--background-color)) 93%, white) 46%,
+    color-mix(in srgb, var(--album-gradient-color, var(--background-color)) 65%, black) 100%);
+  opacity: calc(100% - var(--bg-transparency));
 }
 
 /* ── MAIN CONTENT ────────────────────────────────────────────── */
@@ -168,6 +158,44 @@ body {
   width: 100%;
   height: 100%;
   position: relative;
+}
+
+/* A quiet placeholder for an available device without a previous track. */
+#player.idle-empty {
+  background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--active-btn-color) 16%, transparent), transparent 70%);
+}
+
+#idle-motif {
+  display: none;
+}
+
+#player.idle-empty #idle-motif {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 5px;
+  height: 30px;
+  margin-bottom: 8px;
+}
+
+#idle-motif i {
+  width: 5px;
+  height: 45%;
+  border-radius: 3px;
+  background: var(--active-btn-color);
+}
+
+#idle-motif i:nth-child(2) { height: 75%; }
+#idle-motif i:nth-child(3) { height: 100%; }
+#idle-motif i:nth-child(4) { height: 60%; }
+#idle-motif i:nth-child(5) { height: 35%; }
+
+#player.idle-empty #track-name {
+  font-size: 48px;
+}
+
+#player.idle-empty #track-artist {
+  font-size: 24px;
 }
 
 /* ── QUEUE (default: hidden) ────────────────────────────────── */
@@ -271,6 +299,34 @@ body {
 #track-info {
   text-align: left;
   min-width: 0;
+}
+
+.scroll-field {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.scroll-text {
+  display: inline-block;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.scroll-field.is-scrolling { text-overflow: clip; }
+.scroll-field.is-scrolling .scroll-text {
+  animation: scroll-metadata var(--scroll-duration) linear infinite alternate;
+}
+
+@keyframes scroll-metadata {
+  0%, 12% { transform: translateX(0); }
+  88%, 100% { transform: translateX(calc(-1 * var(--scroll-distance))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-field.is-scrolling { overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+  .scroll-field.is-scrolling::-webkit-scrollbar { display: none; }
+  .scroll-field.is-scrolling .scroll-text { animation: none; }
 }
 
 #track-name {
@@ -572,8 +628,8 @@ body {
   #progress-container {
     position: absolute;
     left: 0;
-    top: 644px;
-    width: 840px;
+    top: min(644px, calc(100% - 59px));
+    width: 100%;
     padding: 8px 0;
   }
 
@@ -609,13 +665,14 @@ body {
    ══════════════════════════════════════════════════════════════ */
 @media (min-width: 700px) and (max-width: 999px) and (min-height: 501px) {
   .split #player,
-  .split #queue {
+  .split #queue,
+  .pc-split #player {
     display: flex;
     flex: 0 0 50%;
     height: 50%;
     overflow: hidden;
   }
-  .split #player { display: block; }
+  .split #player, .pc-split #player { display: block; }
 
   .split #track-info {
     top: 14px;
@@ -643,7 +700,7 @@ body {
   .split #repeat-indicator { font-size: 14px; }
   .split #volume-container { display: none; }
 
-  .split #progress-container { top: 276px; padding: 6px 0; }
+  .split #progress-container { top: min(276px, calc(100% - 48px)); padding: 6px 0; }
   .split #progress-bar { height: 10px; }
   .split #progress-thumb { width: 20px; height: 20px; }
   .split #progress-time { margin-top: 2px; font-size: 18px; }
@@ -697,8 +754,8 @@ body {
   #progress-container {
     position: absolute;
     left: 0;
-    top: 276px;
-    width: 840px;
+    top: min(276px, calc(100% - 44px));
+    width: 100%;
     padding: 6px 0;
   }
   #progress-bar { height: 10px; }
@@ -770,6 +827,24 @@ body {
 }
 
 .preview-mode #track-artist {
+  font-size: 2.5vmin;
+}
+
+.preview-mode #player.idle-empty #idle-motif {
+  height: 4vmin;
+  gap: 0.6vmin;
+  margin-bottom: 1vmin;
+}
+
+.preview-mode #idle-motif i {
+  width: 0.7vmin;
+}
+
+.preview-mode #player.idle-empty #track-name {
+  font-size: 5vmin;
+}
+
+.preview-mode #player.idle-empty #track-artist {
   font-size: 2.5vmin;
 }
 
@@ -859,10 +934,179 @@ body {
 .preview-mode .queue-artist { font-size: 2.8vmin; }
 .preview-mode #queue-empty { font-size: 4vmin; }
 
+#album-cover {
+  display: none;
+  position: absolute;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--song-info-color) 10%, var(--background-color));
+  background-image: var(--album-art, none);
+  background-size: cover;
+  background-position: center;
+  border-radius: 4px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+}
+
+#player:not(.idle-empty) #album-cover { display: flex; }
+#album-cover svg { width: 35%; height: 35%; color: var(--song-info-color); opacity: 0.6; }
+#album-cover.has-art svg { display: none; }
+
+#track-album {
+  color: var(--song-info-color);
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+#player:not(.idle-empty) #volume-container { display: none; }
+#player:not(.idle-empty) #progress-container { left: 5%; width: 90%; }
+#player:not(.idle-empty) #progress-time { padding: 0; }
+
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 501px) {
+  #player:not(.idle-empty) #album-cover { left: 7%; top: 12%; width: min(38%, calc(88vh - 189px)); aspect-ratio: 1; }
+  #player:not(.idle-empty) #track-info { left: 50%; top: 14%; width: 45%; padding: 0; text-align: left; }
+  #player:not(.idle-empty) #track-name { font-size: 50px; margin-bottom: 4px; }
+  #player:not(.idle-empty) #track-artist { font-size: 28px; }
+  #player:not(.idle-empty) #track-album { font-size: 22px; margin-top: 5px; }
+  #player:not(.idle-empty) #controls-container { left: 0; top: min(70%, calc(100% - 189px)); width: 100%; height: 130px; padding: 0; }
+}
+
+@media (min-width: 700px) and (max-width: 999px) and (max-height: 500px),
+       (min-width: 700px) and (max-width: 999px) and (min-height: 501px) {
+  :is(.split, .pc-split) #player:not(.idle-empty) #album-cover { left: 5%; top: 9%; width: min(26%, 35vh); aspect-ratio: 1; }
+  :is(.split, .pc-split) #player:not(.idle-empty) #track-info { left: 36%; top: 7%; width: 59%; padding: 0; text-align: left; }
+  :is(.split, .pc-split) #player:not(.idle-empty) #track-name { font-size: clamp(28px, 6.04vh, 42px); margin-bottom: 3px; }
+  :is(.split, .pc-split) #player:not(.idle-empty) #track-artist { font-size: clamp(16px, 3.31vh, 23px); }
+  :is(.split, .pc-split) #player:not(.idle-empty) #track-album { font-size: clamp(14px, 2.88vh, 20px); margin-top: 4px; }
+  :is(.split, .pc-split) #player:not(.idle-empty) #controls-container { left: 34%; top: 43%; width: 61%; height: clamp(68px, 13.8vh, 96px); padding: 0; }
+  :is(.split, .pc-split) #player:not(.idle-empty) .ctrl-btn { width: clamp(48px, 9.77vh, 68px); height: clamp(48px, 9.77vh, 68px); }
+  :is(.split, .pc-split) #player:not(.idle-empty) .ctrl-btn-play { width: clamp(68px, 13.8vh, 96px); height: clamp(68px, 13.8vh, 96px); }
+  .pc-split #player.pc-media:not(.idle-empty) #controls-container { top: 55%; }
+}
+
+@media (min-width: 700px) and (max-width: 999px) and (max-height: 500px) {
+  #player:not(.idle-empty) #album-cover { left: 5%; top: 9%; width: 26%; aspect-ratio: 1; }
+  #player:not(.idle-empty) #track-info { left: 36%; top: 7%; width: 59%; padding: 0; text-align: left; }
+  #player:not(.idle-empty) #track-name { font-size: 42px; margin-bottom: 3px; }
+  #player:not(.idle-empty) #track-artist { font-size: 23px; }
+  #player:not(.idle-empty) #track-album { font-size: 20px; margin-top: 4px; }
+  #player:not(.idle-empty) #controls-container { left: 34%; top: 43%; width: 61%; height: 96px; padding: 0; }
+  #player.pc-media:not(.idle-empty) #controls-container { top: 55%; }
+}
+
+/* The redesigned queue is exclusive to split view. */
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 501px) {
+  .split #queue {
+    justify-content: flex-start;
+    padding: 10px 40px;
+    --art-size: 46px;
+    background: color-mix(in srgb, color-mix(in srgb, var(--background-color) 93%, var(--active-btn-color)) 80%, transparent);
+  }
+  .split #queue-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 28px;
+    margin: 0;
+    font-family: var(--font-fallback);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0;
+    opacity: 1;
+    text-align: left;
+    text-transform: none;
+  }
+  .split #queue-header::after { content: 'QUEUE'; font-size: 13px; font-weight: 400; letter-spacing: 0.08em; opacity: 0.7; }
+  .split #queue-list { counter-reset: queue-track; }
+  .split #queue-list li { height: 60px; gap: 12px; padding: 0 10px; border-radius: 6px; }
+  .split #queue-list li::before {
+    counter-increment: queue-track;
+    content: counter(queue-track, decimal-leading-zero);
+    flex: 0 0 22px;
+    color: var(--song-info-color);
+    opacity: 0.65;
+    font-size: 15px;
+    text-align: center;
+  }
+  .split #queue-list li:first-child { background: rgba(255,255,255,0.08); }
+  .split #queue-list li:first-child::before { color: var(--active-btn-color); opacity: 1; }
+  .split .queue-text { flex-direction: column; align-items: flex-start; gap: 0; }
+  .split .queue-title { flex: 0 1 auto; max-width: 100%; font-size: 24px; }
+  .split .queue-artist { flex: 0 1 auto; max-width: 100%; font-size: 17px; }
+}
+
+.preview-mode #player:not(.idle-empty) { display: block; padding: 0; }
+.preview-mode #player:not(.idle-empty) #album-cover { left: 5%; top: 10%; width: 32%; aspect-ratio: 1; }
+.preview-mode #player:not(.idle-empty) #track-info { position: absolute; left: 42%; top: 10%; width: 53%; text-align: left; }
+.preview-mode #player:not(.idle-empty) #track-name { font-size: 5vmin; margin-bottom: 0.5vmin; }
+.preview-mode #player:not(.idle-empty) #track-artist { font-size: 3vmin; }
+.preview-mode #player:not(.idle-empty) #track-album { font-size: 2.5vmin; margin-top: 0.5vmin; }
+.preview-mode #player:not(.idle-empty) #controls-container { position: absolute; left: 0; top: 60%; width: 100%; }
+.preview-mode #player:not(.idle-empty) #progress-container { position: absolute; left: 4%; bottom: 3%; width: 92%; }
+
+#media-source {
+  color: var(--song-info-color);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  margin-top: 8px;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.pc-media #btn-shuffle,
+.pc-media #btn-prev,
+.pc-media #btn-next,
+.pc-media #btn-repeat,
+.pc-media #progress-container { display: none; }
+
+#pc-spotify-panel:not([hidden]) {
+  display: flex;
+  flex: 0 0 50%;
+  width: 100%;
+  height: 50%;
+  box-sizing: border-box;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: var(--song-info-color);
+  font-family: var(--font-fallback);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+#pc-spotify-label { font-size: 27px; font-weight: 600; }
+#pc-spotify-status { font-size: 18px; opacity: 0.7; text-align: center; }
+#btn-pc-spotify { width: 80px; height: 80px; margin: 4px 0; }
+#btn-pc-spotify:disabled { opacity: 0.45; }
+#pc-spotify-action { font-size: 18px; }
+
+#spotify-error-notice,
+#pc-media-error {
+  position: fixed;
+  z-index: 45;
+  left: 12px;
+  right: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(30, 20, 18, 0.92);
+  color: #fff;
+  font: 16px/1.3 var(--font-fallback);
+  max-height: 30%;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  touch-action: pan-y;
+}
+
+#spotify-error-notice { bottom: 40px; }
+#pc-media-error { top: 8px; }
+.preview-mode #spotify-error-notice,
+.preview-mode #pc-media-error { font-size: 10px; }
+
 /* Update notice (shown when a newer GitHub release exists) */
 #update-notice {
   position: fixed;
-  top: 6px;
+  bottom: 6px;
   right: 8px;
   z-index: 50;
   padding: 2px 8px;

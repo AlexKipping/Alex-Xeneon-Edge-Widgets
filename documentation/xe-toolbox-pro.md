@@ -78,7 +78,7 @@ Settings are declared in `index.html` in the General group.
 
 Currency rates and energy prices are fetched directly by the widget and cached in its local browser storage. The currency converter uses `https://open.er-api.com/v6/latest/USD`; its manifest permission is the parent domain `er-api.com`. Energy source domains are listed in the manifest. Calculator and unit conversions work offline; live currency rates and energy prices require a network connection.
 
-The widget does not include an update checker. Check the repository's [releases](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases) for new Toolbox Pro versions.
+The widget checks GitHub releases every six hours and shows “Update available: v…” in the bottom-right corner when a newer XE Toolbox Pro release exists. The notice links to the matching GitHub release. The result is cached locally, and failed checks retry after a short delay.
 
 ## Files
 
@@ -88,6 +88,7 @@ The widget does not include an update checker. Check the repository's [releases]
 | `scripts/engine.js` | Calculator expression parsing, number formatting and unit conversion |
 | `scripts/main.js` | Calculator, currency and unit converter UI, navigation, settings and rate loading |
 | `scripts/tools.js` | Timer, stopwatch, world clock and energy prices |
+| `scripts/update.js` | Generated GitHub release update checker |
 | `styles/main.css`, `styles/tools.css` | Shared and tool-specific layout and styling |
 | `resources/icon.svg` | iCUE preview icon |
 | `translation.json` | iCUE setting labels |

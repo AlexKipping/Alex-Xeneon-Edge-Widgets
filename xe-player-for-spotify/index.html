@@ -12,11 +12,10 @@
   <meta name="x-icue-property" content="refreshToken" data-label="tr('Spotify Refresh Token')" data-type="textfield" data-default="''" />
   <meta name="x-icue-property" content="pollingInterval" data-label="tr('Update Interval')" data-type="slider" data-default="1000" data-min="1000" data-max="10000" data-step="500" data-unit-label="'ms'" />
 
-  <meta name="x-icue-property" content="viewMode" data-label="tr('View')" data-type="tab-buttons" data-default="'nowplaying'" data-values="[{'key':'nowplaying','value':'Now Playing'},{'key':'queue','value':'Queue'}]" />
-
   <meta name="x-icue-property" content="splitView" data-label="tr('Split view (Medium size: top Now Playing, bottom Queue)')" data-type="switch" data-default="false" />
+  <meta name="x-icue-property" content="showPcMedia" data-label="tr('Show PC media when Spotify is not playing')" data-type="switch" data-default="false" />
 
-  <meta name="x-icue-property" content="albumBlur" data-label="tr('Album Blur')" data-type="slider" data-default="0" data-min="0" data-max="50" data-step="1" data-unit-label="'px'" />
+  <meta name="x-icue-property" content="albumColors" data-label="tr('Use Album Colours for Background')" data-type="switch" data-default="false" />
 
   <!-- Personalization properties -->
   <meta name="x-icue-property" content="backgroundColor" data-label="tr('Background Color')" data-type="color" data-default="'#121212'" />
@@ -34,7 +33,7 @@
   [
     {
       "title": "tr('XE Player for Spotify')",
-      "properties": ["viewMode", "splitView", "albumBlur", "clientId", "refreshToken", "pollingInterval"],
+      "properties": ["splitView", "showPcMedia", "albumColors", "clientId", "refreshToken", "pollingInterval"],
       "info": "`Need a Client ID and Refresh Token? Open the &lt;a href='https://alexkipping.github.io/Alex-Xeneon-Edge-Widgets/xe-player-for-spotify/' style='color: #1DB954;' &gt;setup page&lt;/a&gt;`"
     },
     {
@@ -45,10 +44,12 @@
   </script>
 </head>
 <body>
-  <!-- Album art background (one cover behind everything, also in split view) -->
+  <!-- Gradient background shared by the player and queue -->
   <div id="album-bg"></div>
 
   <a id="update-notice" target="_blank" rel="noopener noreferrer" hidden></a>
+  <div id="spotify-error-notice" role="status" hidden></div>
+  <div id="pc-media-error" role="status" hidden></div>
 
   <!-- Main content -->
   <main id="content">
@@ -100,10 +101,16 @@
 
     <!-- Player UI -->
     <div id="player" hidden>
+      <div id="album-cover" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+      </div>
       <!-- Track Info -->
       <div id="track-info">
-        <div id="track-name">-</div>
-        <div id="track-artist">-</div>
+        <div id="idle-motif" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div id="track-name" class="scroll-field"><span class="scroll-text">-</span></div>
+        <div id="track-artist" class="scroll-field"><span class="scroll-text">-</span></div>
+        <div id="track-album" class="scroll-field" hidden><span class="scroll-text"></span></div>
+        <div id="media-source" hidden>PC media</div>
       </div>
 
       <!-- Controls container (buttons + volume) -->
@@ -171,11 +178,20 @@
       </div>
     </div>
 
+    <div id="pc-spotify-panel" hidden>
+      <div id="pc-spotify-label">Spotify</div>
+      <div id="pc-spotify-status" role="status">Ready when you are</div>
+      <button id="btn-pc-spotify" class="ctrl-btn ctrl-btn-play" aria-label="Play Spotify">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <div id="pc-spotify-action">Play Spotify</div>
+    </div>
+
     <!-- Queue UI -->
     <div id="queue" hidden>
       <div id="queue-header">Up Next:</div>
       <ol id="queue-list"></ol>
-      <div id="queue-empty" hidden>Queue is empty</div>
+      <div id="queue-empty">Loading queue...</div>
     </div>
 
     <!-- Size not supported message (shown for S and XL) -->
