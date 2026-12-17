@@ -1,6 +1,6 @@
 # XE Player for Spotify: documentation
 
-Reference for version 1.0.10 of the widget in `xe-player-for-spotify/` (not yet published as a release).
+Reference for version 1.0.10 of the widget in `xe-player-for-spotify/`.
 
 ## Overview
 
@@ -133,7 +133,7 @@ For a local rebuild without a release, run `powershell -ExecutionPolicy Bypass -
 
 | Version | Change |
 | --- | --- |
-| 1.0.10 (not yet published) | Album-focused Now Playing and idle layouts, scrolling metadata, fixed or album-colored gradients, removal of standalone queue mode and background blur, optional PC media with a Spotify resume control on Medium |
+| 1.0.10 | Album-focused Now Playing and idle layouts, scrolling metadata, fixed or album-colored gradients, removal of standalone queue mode and background blur, optional PC media with a Spotify resume control on Medium |
 | 1.0.9 | Larger update notice that appears from cache on load; `github.com` permission added |
 | 1.0.8 | OAuth state validation and callback data moved out of the URL; updater links to the matching release |
 | 1.0.7 | Split view on Medium replaces half mode (one widget instead of two); fewer API calls when idle; idle polling capped at 5 s so playback is detected quickly |

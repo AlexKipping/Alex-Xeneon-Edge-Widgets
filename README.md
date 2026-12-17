@@ -13,7 +13,7 @@ Custom iCUE widgets for the Corsair XENEON EDGE.
 
 Go to releases. Download .icuewidget file. Import in iCUE
 
-- [XE Player for Spotify v1.0.9](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.9)
+- [XE Player for Spotify v1.0.10](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Player-for-Spotify-v1.0.10)
 - [XE Sports Tracker v1.0.7](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Sports-Tracker-v1.0.7)
 - [XE Toolbox Pro v1.0.1](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Toolbox-Pro-v1.0.1)
 - [XE Weather Pro v1.0.4](https://github.com/AlexKipping/Alex-Xeneon-Edge-Widgets/releases/tag/XE-Weather-Pro-v1.0.4)
@@ -41,7 +41,7 @@ Enable **Show PC media when Spotify is not playing** to display media reported b
 
 The **Use Album Colours for Background** setting replaces Background Blur and is off by default. With it off, the gradient uses **Background Color**; with it on, it follows the current artwork, falling back to your chosen color when artwork cannot be read. On Medium, **Play Spotify** resumes an available Spotify device without automatically pausing PC media. Small keeps the full PC-media layout.
 
-The current source and local build are version **1.0.10**, not yet published as a release. Local builds keep the filename `XE-Player-for-Spotify.icuewidget`; rebuilding does not change the version or publish a release.
+The current version is **1.0.10**. Local builds keep the filename `XE-Player-for-Spotify.icuewidget`; rebuilding does not change the version or publish a release.
 
 The widget is based on [Cxeify](https://github.com/AlexSch95/cxeify-widget) by AlexSch95, expanded to fit my needs and wishes. Used under the MIT license (see [xe-player-for-spotify/LICENSE](xe-player-for-spotify/LICENSE)).
 
